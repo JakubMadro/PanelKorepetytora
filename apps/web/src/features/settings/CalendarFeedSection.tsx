@@ -1,4 +1,5 @@
 import type { CalendarFeedStatus } from '@panel/contracts';
+import { freshImport } from '@/lib/freshImport';
 import { Check, Copy, Smartphone } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -140,7 +141,7 @@ function FeedAddress({ token }: { token: string }) {
   useEffect(() => {
     let alive = true;
     // biblioteka QR ładowana dopiero tutaj, żeby nie powiększać głównego pakietu
-    void import('qrcode')
+    void freshImport(() => import('qrcode'))
       .then((m) => m.toDataURL(urls.webcal, { margin: 1, width: 360 }))
       .then((src) => alive && setQr(src))
       .catch(() => alive && setQr(null));

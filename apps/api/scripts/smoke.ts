@@ -37,38 +37,27 @@ check(spa.ok, 'odświeżenie podstrony (/kalendarz) zwraca aplikację', String(s
 const builtIn = await fetch(`${base}/.auth/login/github`, { redirect: 'manual' });
 check(builtIn.status === 404, 'wbudowane logowanie SWA wyłączone', String(builtIn.status));
 
-// Adres klienta: które nagłówki ustawia platforma, a które może podrobić klient.
-type IpShape = Record<string, boolean[]>;
-const ipShape = async (headers: Record<string, string> = {}) =>
-  ((await (await fetch(`${base}/api/health`, { headers })).json()) as { ip?: IpShape }).ip;
-const plain = await ipShape();
-check(plain !== undefined, 'API odpowiada');
-const spoofed = await ipShape({
-  'x-forwarded-for': '198.51.100.1',
-  'x-azure-clientip': '198.51.100.2',
-  'x-azure-socketip': '198.51.100.3',
-  'x-client-ip': '198.51.100.4',
-});
-const trusted: string[] = [];
-console.log('  nagłówki IP (bez podróbki / z podróbką):');
-for (const name of ['x-azure-socketip', 'x-azure-clientip', 'x-client-ip', 'x-forwarded-for']) {
-  const a = plain?.[name];
-  const b = spoofed?.[name];
-  let verdict: string;
-  if (!a) verdict = 'platforma go nie ustawia';
-  else if (!b) verdict = 'platforma usuwa podróbkę, ale nagłówek znika';
-  else if (b.every((x) => !x)) {
-    verdict = 'platforma nadpisuje podróbkę: wiarygodny';
-    trusted.push(name);
-  } else if (b.at(-1) === false) {
-    verdict = 'platforma dopisuje prawdziwy adres na końcu: wiarygodna ostatnia pozycja';
-    trusted.push(`${name} (ostatnia pozycja)`);
-  } else verdict = 'klient może go podrobić: NIEWIARYGODNY';
-  console.log(
-    `    ${name}: ${JSON.stringify(a ?? null)} / ${JSON.stringify(b ?? null)} → ${verdict}`,
-  );
-}
-check(trusted.length > 0, 'jest wiarygodne źródło adresu klienta', trusted.join(', ') || 'brak');
+// Adres klienta: API bierze z x-forwarded-for pierwszy adres publiczny od prawej
+// (src/http/clientIp.ts). Sprawdzamy na prawdziwej platformie, że podróbka klienta tego nie zmienia
+// i że platforma nie dopisuje własnych adresów publicznych (wtedy wszyscy mieliby jeden adres).
+type Kind = 'test' | 'private' | 'public' | 'invalid';
+const xff = async (headers: Record<string, string> = {}) =>
+  (
+    (await (await fetch(`${base}/api/health`, { headers })).json()) as {
+      ip?: Record<string, Kind[]>;
+    }
+  ).ip?.['x-forwarded-for'] ?? [];
+const plain = await xff();
+const spoofed = await xff({ 'x-forwarded-for': '198.51.100.1' });
+console.log(`  x-forwarded-for: ${JSON.stringify(plain)} / z podróbką: ${JSON.stringify(spoofed)}`);
+const picked = [...spoofed].reverse().find((k) => k === 'public' || k === 'test');
+check(plain.length > 0, 'API dostaje x-forwarded-for');
+check(picked === 'public', 'podróbka klienta nie zmienia adresu do limitów prób', picked ?? 'brak');
+check(
+  plain.filter((k) => k === 'public').length === 1,
+  'platforma dopisuje dokładnie jeden adres publiczny (klienta)',
+  JSON.stringify(plain),
+);
 
 const json = { 'content-type': 'application/json', origin: base };
 const res = await fetch(`${base}/api/auth/login`, {

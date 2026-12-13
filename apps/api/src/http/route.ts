@@ -1,4 +1,5 @@
 import type { HttpRequest, InvocationContext } from '@azure/functions';
+import { clientIpFrom } from './clientIp';
 import type { z } from 'zod';
 import { getConfig } from '../config';
 import { getAuthService } from '../services';
@@ -32,13 +33,7 @@ const MAX_BODY_BYTES = 64 * 1024;
 const UNSAFE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 export function clientIp(req: HttpRequest): string {
-  const raw =
-    req.headers.get('x-azure-clientip') ??
-    req.headers.get('x-forwarded-for')?.split(',')[0] ??
-    'unknown';
-  const ip = raw.trim();
-  // IPv4 z portem ("1.2.3.4:5678") → sam adres
-  return /^\d+\.\d+\.\d+\.\d+:\d+$/.test(ip) ? ip.slice(0, ip.lastIndexOf(':')) : ip.slice(0, 64);
+  return clientIpFrom(req.headers.get('x-forwarded-for'));
 }
 
 /** Ochrona przed CSRF: zmiany tylko z naszej domeny i tylko jako JSON. */
