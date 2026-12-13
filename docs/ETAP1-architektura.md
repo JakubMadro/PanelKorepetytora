@@ -2,6 +2,7 @@
 
 > Status: **propozycja do akceptacji**. Ten dokument nie zawiera kodu i niczego nie tworzy w Azure.
 > Data weryfikacji limitów Azure: 12.12.2026 (źródła na końcu dokumentu).
+> Aktualizacja 13.12.2026: logowanie zmienione na własne konta (login + hasło), sekcja 9.1.
 
 ## Spis treści
 
@@ -32,7 +33,7 @@
 | API | **Zarządzane Azure Functions** wbudowane w Static Web Apps (Node.js 22, TypeScript) |
 | Baza danych | **Azure Cosmos DB for NoSQL z Free Tier** (1000 RU/s i 25 GB za darmo, bezterminowo), przepustowość ustawiona na sztywno na 1000 RU/s |
 | Frontend | **React + TypeScript + Vite** (SPA), Tailwind CSS + shadcn/ui, Recharts, FullCalendar |
-| Logowanie | Wbudowane uwierzytelnianie Static Web Apps (konto Microsoft lub GitHub) + **lista dozwolonych użytkowników w bazie** |
+| Logowanie | **Własne logowanie: nazwa użytkownika + hasło**. Konta zakłada wyłącznie administrator (Ty), bez publicznej rejestracji. Hasła haszowane Argon2id, sesja w ciasteczku HttpOnly (sekcja 9.1) |
 | CI/CD | GitHub Actions (oficjalna akcja wdrożeniowa Static Web Apps) |
 | Koszt miesięczny | **0 zł** przy założonym obciążeniu, z twardymi limitami zamiast rozliczania nadwyżek |
 | Wariant B (do wyboru) | Azure SQL Database (darmowa oferta) zamiast Cosmos DB, z kompromisem opisanym w sekcji 10.4 |
@@ -106,7 +107,7 @@ Najważniejsza decyzja do podjęcia to wybór bazy danych (Cosmos DB czy Azure S
 - **pnpm workspaces** (monorepo): `apps/web`, `apps/api`, `packages/domain`, `packages/schemas`.
 - **Vitest** (testy jednostkowe, szczególnie finanse i cykliczność), **Playwright** (E2E i responsywność).
 - **ESLint + Prettier**, `strict` TypeScript.
-- Lokalnie: **SWA CLI** (emuluje logowanie i routing `/api`) + **emulator Cosmos DB** (Docker) lub osobna darmowa baza deweloperska.
+- Lokalnie: **SWA CLI** (emuluje routing `/api` i nagłówki platformy) + **emulator Cosmos DB** (Docker) lub osobna darmowa baza deweloperska.
 - **GitHub Actions**: lint, testy, build, wdrożenie; podglądy (preview environments) dla pull requestów.
 
 ### 3.4 Dlaczego nie inne popularne opcje
@@ -127,8 +128,7 @@ flowchart LR
 
     subgraph SWA["Azure Static Web Apps (plan Free)"]
         CDN["Statyczny frontend<br/>React SPA (globalny CDN)"]
-        AUTH["Wbudowane logowanie<br/>/.auth/* (Microsoft / GitHub)"]
-        API["Zarządzane Azure Functions<br/>/api/* (Node 22, TS)"]
+        API["Zarządzane Azure Functions<br/>/api/* (Node 22, TS)<br/>w tym /api/auth/* (login, sesje)"]
     end
 
     subgraph DATA["Azure Cosmos DB for NoSQL (Free Tier)"]
@@ -138,9 +138,7 @@ flowchart LR
     GH["GitHub<br/>repo + Actions"]
 
     U -->|HTTPS| CDN
-    U -->|logowanie| AUTH
-    U -->|fetch /api + cookie sesji| API
-    AUTH -. "x-ms-client-principal" .-> API
+    U -->|"fetch /api + ciasteczko sesji (HttpOnly)"| API
     API -->|SDK, zapytania parametryzowane| DB
     GH -->|CI/CD: build + deploy| SWA
 ```
@@ -149,7 +147,7 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-    H["HTTP handler (Functions)<br/>routing, statusy, CSV"] --> MW["Middleware<br/>uwierzytelnienie → tenant → walidacja Zod"]
+    H["HTTP handler (Functions)<br/>routing, statusy, CSV"] --> MW["Middleware<br/>sesja z ciasteczka → użytkownik → tenant → walidacja Zod"]
     MW --> S["Serwisy aplikacyjne<br/>LessonService, PaymentService, ReportService..."]
     S --> D["Domena (czysty TS)<br/>ceny, należności, alokacje, rrule, raporty"]
     S --> R["Repozytoria<br/>Cosmos: zawsze z tenantId jako kluczem partycji"]
@@ -165,8 +163,8 @@ Zasady:
 
 - Każdy dokument ma `tenantId` (tenant = jeden korepetytor / „gabinet”).
 - `tenantId` jest **kluczem partycji** w Cosmos DB, więc zapytania jednego najemcy fizycznie nie widzą danych drugiego.
-- Członkostwo (`membership`) mapuje użytkownika na tenant i rolę (`owner`, w przyszłości np. `assistant`, `viewer`).
-- Na start: jeden tenant, jeden użytkownik. Dodanie kolejnego korepetytora to nowy tenant i wpis członkostwa, bez zmian w schemacie.
+- Konto użytkownika (`user`) wskazuje tenant i rolę (`admin` = Ty, zarządza kontami; `owner` = korepetytor; w przyszłości np. `assistant`, `viewer`).
+- Na start: jeden tenant, jeden użytkownik. Dodanie kolejnego korepetytora to nowy tenant i nowe konto założone przez administratora, bez zmian w schemacie.
 
 ---
 
@@ -179,7 +177,7 @@ Jedna baza `panel` z **przepustowością współdzieloną 1000 RU/s** (cała dar
 | Kontener | Klucz partycji | Zawartość | Po co osobno |
 |---|---|---|---|
 | `tenantData` | `/tenantId` | Wszystkie dane biznesowe najemcy (uczniowie, zajęcia, serie, należności, płatności, aktywności, ustawienia) | Wszystkie dane jednego korepetytora w jednej partycji logicznej → **transakcje atomowe** (TransactionalBatch) między płatnością a należnościami |
-| `identity` | `/userId` | Członkostwa: użytkownik → tenant, rola | Szybkie ustalenie tenanta przy każdym żądaniu, niezależnie od danych biznesowych |
+| `auth` | `/pk` | Konta użytkowników (`pk = user:<login>`), sesje (`pk = session:<hash tokenu>`), liczniki nieudanych logowań (`pk = throttle:<klucz>`). Włączony TTL, więc wygasłe sesje i liczniki usuwają się same | Dane logowania oddzielone od danych biznesowych; login jako klucz partycji gwarantuje unikalność nazwy użytkownika |
 
 Każdy dokument w `tenantData` ma pole `type` (`student`, `lesson`, `series`, `charge`, `payment`, `activity`, `subject`, `settings`), `id` (UUID v7, sortowalny w czasie), `createdAt`, `updatedAt`, `_etag` (współbieżność optymistyczna).
 
@@ -189,7 +187,8 @@ Limit partycji logicznej w Cosmos DB to 20 GB. Szacunek: ~1 KB na dokument, ~200
 
 ```mermaid
 erDiagram
-    TENANT ||--o{ MEMBERSHIP : "ma użytkowników"
+    TENANT ||--o{ USER : "ma konta"
+    USER ||--o{ SESSION : "ma sesje"
     TENANT ||--o{ STUDENT : "ma uczniów"
     TENANT ||--o{ SUBJECT : "ma przedmioty"
     STUDENT ||--o{ LESSON_SERIES : "ma serie"
@@ -220,13 +219,26 @@ Czas: chwile w **UTC (ISO 8601)** + strefa najemcy (`Europe/Warsaw`) do oblicze�
 | `noShowBillableByDefault` | Czy „niezrealizowane” (uczeń nie przyszedł) domyślnie generuje należność (do ustalenia, pytanie 5) |
 | `seriesHorizonWeeks` | Na ile tygodni do przodu generować zajęcia cykliczne (domyślnie 12) |
 
-**Membership** (`identity`)
+**User** (`auth`)
 | Pole | Opis |
 |---|---|
-| `userId` | Identyfikator z dostawcy logowania (`x-ms-client-principal.userId`) |
-| `provider` | `aad` / `github` |
-| `email` / `userDetails` | Do wyświetlenia i dopasowania zaproszenia |
-| `tenantId`, `role` | Najemca i rola (`owner`) |
+| `id`, `pk` | `pk = user:<login znormalizowany do małych liter>` (unikalność loginu) |
+| `login`, `displayName` | Nazwa użytkownika i nazwa wyświetlana |
+| `passwordHash` | Argon2id w formacie PHC (zawiera sól i parametry) |
+| `mustChangePassword` | `true` po założeniu konta lub resecie przez administratora |
+| `tenantId`, `role` | Najemca i rola (`admin`, `owner`) |
+| `status` | `active` / `disabled` |
+| `failedLogins`, `lockedUntil?` | Ochrona przed zgadywaniem hasła |
+| `passwordChangedAt`, `lastLoginAt` | Audyt; zmiana hasła unieważnia starsze sesje |
+
+**Session** (`auth`)
+| Pole | Opis |
+|---|---|
+| `pk` | `session:<SHA-256 tokenu>`: w bazie nie ma samego tokenu, więc wyciek bazy nie pozwala przejąć sesji |
+| `userId`, `tenantId` | |
+| `createdAt`, `lastSeenAt`, `expiresAt` | Wygasanie po bezczynności i bezwzględne |
+| `ttl` | Automatyczne usunięcie przez Cosmos |
+| `userAgent` | Do listy „aktywne sesje” i wylogowania z innych urządzeń |
 
 **Student**
 | Pole | Opis |
@@ -400,17 +412,17 @@ sequenceDiagram
     participant B as Przeglądarka
     participant S as Static Web Apps (edge)
     participant F as Funkcja API
-    participant I as Cosmos: identity
+    participant I as Cosmos: auth
     participant T as Cosmos: tenantData
 
-    B->>S: GET /api/dashboard?from=..&to=.. (cookie sesji SWA)
-    S->>S: weryfikacja sesji, reguły ról z staticwebapp.config.json
-    S->>F: przekazanie żądania + nagłówek x-ms-client-principal
-    F->>F: dekodowanie tożsamości, walidacja parametrów (Zod)
-    F->>I: odczyt członkostwa (userId → tenantId, rola)
-    alt brak członkostwa
-        F-->>B: 403 Brak dostępu
-    else użytkownik dozwolony
+    B->>S: GET /api/dashboard?from=..&to=.. (ciasteczko __Host-session)
+    S->>F: przekazanie żądania
+    F->>F: SHA-256(token z ciasteczka), walidacja parametrów (Zod)
+    F->>I: odczyt sesji (point read, ~1 RU)
+    alt brak / wygasła sesja lub konto wyłączone
+        F-->>B: 401 → ekran logowania
+    else sesja ważna
+        F->>I: przedłużenie sesji (najwyżej raz na kilka minut)
         F->>T: zapytania w partycji tenantId (parametryzowane)
         T-->>F: dokumenty
         F->>F: obliczenia domenowe (przychód, zadłużenie, prognoza)
@@ -450,20 +462,53 @@ flowchart LR
 
 | Wymaganie | Rozwiązanie |
 |---|---|
-| Logowanie | Wbudowane uwierzytelnianie Static Web Apps. Plan Free oferuje tylko dwóch gotowych dostawców: **Microsoft (Entra ID, także konta prywatne Microsoft)** i **GitHub**. Hasła nie są przechowywane w aplikacji. |
-| Kto może wejść | Gotowy dostawca Microsoft wpuszcza **dowolne** konto Microsoft, więc sama rejestracja nie wystarcza. Autoryzacja jest w API: tylko użytkownicy z wpisem `membership` mają dostęp (lista dozwolonych). Pierwszy właściciel dodawany jest jednorazowym poleceniem/seedem podczas wdrożenia. Niepotrzebnego dostawcę (np. GitHub) blokujemy regułą `404` w konfiguracji. |
-| Ochrona endpointów | `staticwebapp.config.json`: `/api/*` i cała aplikacja wymagają roli `authenticated`; niezalogowany jest przekierowywany do logowania. Dodatkowo każda funkcja sprawdza członkostwo (obrona w głąb). Zarządzane funkcje nie są osiągalne z pominięciem SWA, więc nagłówek tożsamości pochodzi od platformy. |
-| Sesja | Ciasteczko sesji zarządzane przez SWA (HttpOnly, Secure). Wylogowanie przez `/.auth/logout`. Frontend nie przechowuje tokenów w `localStorage`. |
+| Logowanie | **Własne logowanie: login + hasło**, realizowane w API (`/api/auth/login`, `/logout`, `/me`, `/change-password`). Szczegóły w 9.1. Wbudowane logowanie SWA (`/.auth/*`) jest wyłączone regułami `404`. |
+| Kto może wejść | Tylko konta założone przez administratora. **Brak publicznej rejestracji.** Pierwsze konto administratora tworzy jednorazowy skrypt uruchamiany lokalnie (`pnpm create-admin`) bezpośrednio na bazie, więc w API nie istnieje żaden „otwarty” endpoint zakładania kont. |
+| Ochrona endpointów | Każdy endpoint poza `/api/auth/login` wymaga ważnej sesji (middleware), a endpointy administracyjne roli `admin`. Frontend jest statyczny i nie zawiera danych, więc może być publiczny; wszystkie dane idą wyłącznie przez chronione API. |
+| Sesja | Losowy token 256-bit w ciasteczku `__Host-session` (`HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/`, bez `Domain`). W bazie tylko hash tokenu. Wygasanie po bezczynności i bezwzględne, wylogowanie unieważnia sesję po stronie serwera. Brak tokenów w `localStorage`. |
 | Walidacja | Zod na każdym wejściu API (typy, zakresy, długości tekstu, formaty e-mail/telefonu, kwoty całkowite > 0). Frontend waliduje tylko dla wygody. |
 | SQL/NoSQL injection | Wyłącznie zapytania parametryzowane SDK; brak sklejania zapytań z tekstu użytkownika. |
 | XSS | React domyślnie escapuje treść; brak `dangerouslySetInnerHTML`; notatki jako zwykły tekst. Nagłówki: `Content-Security-Policy` (bez inline script), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `frame-ancestors 'none'`. Eksport CSV zabezpieczony przed „CSV injection” (prefiks dla `= + - @`). |
 | CSRF | API przyjmuje tylko JSON (`Content-Type: application/json`) i weryfikuje nagłówek `Origin` dla metod zmieniających dane. |
-| Izolacja danych | `tenantId` z członkostwa, klucz partycji w każdym zapytaniu, testy sprawdzające brak dostępu do cudzego tenanta. |
+| Izolacja danych | `tenantId` z konta użytkownika (sesji), klucz partycji w każdym zapytaniu, testy sprawdzające brak dostępu do cudzego tenanta. |
 | Sekrety | Klucz/connection string Cosmos w ustawieniach aplikacji SWA (szyfrowane w spoczynku). Zarządzane funkcje SWA nie obsługują Managed Identity ani Key Vault, więc to jest jedyna droga w planie Free. Klucz można rotować (Cosmos ma dwa klucze). Nie trafia do repozytorium ani do frontendu. |
 | Kopie zapasowe | (1) Automatyczny backup Cosmos DB (domyślny okresowy; rozważę tryb ciągły 7-dniowy, który nie jest płatny za przechowywanie, ale **odtworzenie jest płatne ok. 0,15 USD/GB**, przy naszej skali to grosze). (2) **Eksport JSON całych danych** z poziomu aplikacji (przycisk „Pobierz kopię”). (3) Opcjonalnie: cotygodniowa zaszyfrowana kopia przez GitHub Actions (pytanie 9). |
 | Eksport i usunięcie (RODO) | Eksport CSV (zajęcia, płatności, należności, uczniowie) i pełny JSON. Usunięcie ucznia: archiwizacja domyślnie; trwałe usunięcie z danymi (z potwierdzeniem). Usunięcie całego konta/tenanta. Szczegóły zależą od pytania 8. |
 | Dane demo | Seed oznaczony flagą `demo: true`; przycisk „Usuń dane demonstracyjne” usuwa tylko je. |
 | Monitoring | Logi Functions; Application Insights **domyślnie wyłączone** lub z dziennym limitem (sekcja 11), bo to potencjalne źródło kosztów. |
+
+### 9.1 Własne logowanie (login + hasło)
+
+**Czy to działa na SWA Free?** Tak. Plan Free ogranicza tylko *wbudowane* logowanie do Microsoft/GitHub; własne logowanie to zwykłe endpointy HTTP w zarządzanych Functions, które plan Free obsługuje. Nie wymaga planu Standard ani dodatkowych zasobów, więc koszt dalej wynosi 0 zł. Jedno zastrzeżenie dotyczy przekazywania ciasteczek przez platformę (niżej, „Ryzyko platformy”).
+
+**Konta**
+- Brak rejestracji. Konta zakłada administrator w panelu „Użytkownicy” (login, nazwa, rola, hasło tymczasowe). Przy pierwszym logowaniu wymuszona zmiana hasła.
+- Pierwszy administrator: skrypt `pnpm create-admin` uruchamiany lokalnie z kluczem do bazy. Żaden publiczny endpoint nie tworzy kont.
+- Administrator może: zresetować hasło (nowe tymczasowe), wyłączyć konto, wylogować wszystkie sesje użytkownika.
+- Użytkownik może: zmienić hasło, zobaczyć aktywne sesje, wylogować inne urządzenia.
+
+**Hasła**
+- **Argon2id** (rekomendacja OWASP), parametry minimum OWASP: 19 MiB pamięci, 2 iteracje, równoległość 1, losowa sól. Implementacja w czystym WebAssembly (np. `hash-wasm`), żeby uniknąć problemów z natywnymi modułami przy buildzie zarządzanych Functions. Zapasowo: wbudowany w Node `crypto.scrypt` (bez zależności).
+- Zasady wg NIST SP 800-63B: minimum 12 znaków, bez wymuszania „znaków specjalnych”, odrzucanie haseł z listy najpopularniejszych/wyciekłych, maks. 128 znaków.
+- Hasła nigdy nie trafiają do logów ani odpowiedzi API.
+
+**Logowanie i ochrona przed zgadywaniem**
+- Jednakowy komunikat „Nieprawidłowy login lub hasło” i stały czas odpowiedzi (dla nieistniejącego loginu liczony jest hash „na pusto”), żeby nie zdradzać, które loginy istnieją.
+- Limity: po 5 nieudanych próbach na konto rosnące opóźnienie i blokada konta na 15 min; dodatkowy limit prób na adres IP (liczniki w kontenerze `auth` z TTL, bez Redis). Blokada nie unieważnia istniejących sesji, więc atakujący nie „wyloguje” korepetytora.
+- Każde logowanie i nieudana próba trafia do dziennika aktywności.
+
+**Sesja**
+- Po zalogowaniu: losowy token 32 bajty, w bazie tylko jego SHA-256. Ciasteczko `__Host-session`: `HttpOnly; Secure; SameSite=Strict; Path=/`, bez `Domain`, z rozsądnym `Max-Age` (bardzo długie bywa odrzucane przez platformę).
+- Wygasanie: po bezczynności (np. 12 h; 30 dni z „zapamiętaj mnie”) i bezwzględnie (np. 90 dni). Sesje usuwa automatycznie TTL w Cosmos.
+- Zmiana hasła i reset przez administratora unieważniają pozostałe sesje. Nowy token po zalogowaniu (ochrona przed „session fixation”).
+- Wybieram sesje w bazie zamiast JWT, bo dają natychmiastowe wylogowanie i blokadę konta; koszt to jeden odczyt ~1 RU na żądanie, czyli nic przy limicie 1000 RU/s.
+
+**CSRF**: `SameSite=Strict`, API przyjmuje tylko JSON, sprawdzany jest nagłówek `Origin` dla metod zmieniających dane.
+
+**Ryzyko platformy i plan weryfikacji**: na GitHubie są niezamknięte zgłoszenia, że wdrożone SWA gubi nagłówek `Set-Cookie` z API, gdy ciasteczko ma atrybuty `SameSite` lub `Domain` (lokalnie działa), oraz że SWA nadpisuje nagłówek `Authorization` dla funkcji. Dlatego pierwszym krokiem Etapu 3 będzie krótki test na darmowym zasobie SWA Free (tylko za Twoją zgodą, 0 zł): logowanie, odczyt ciasteczka, wylogowanie, różne warianty atrybutów. Warianty zapasowe, w kolejności:
+1. Ciasteczko bez atrybutu `SameSite` (przeglądarki traktują to jako `Lax`) + obowiązkowa kontrola `Origin` i nagłówek `X-Requested-With`, co nadal chroni przed CSRF.
+2. Token sesji w niestandardowym nagłówku (np. `X-Session-Token`) trzymany w pamięci karty i `sessionStorage`, chroniony restrykcyjnym CSP. Słabsze wobec XSS, więc tylko jeśli 1. nie zadziała.
+3. Jeśli żaden wariant nie działa poprawnie: hosting API poza SWA (sekcja 13), co zgłoszę Ci przed zmianą.
 
 ---
 
@@ -531,7 +576,7 @@ Jeśli wolisz relacyjną bazę mimo usypiania, wariant B jest w pełni wykonalny
 4. **Budżet i alerty w Cost Management**: budżet np. 1 USD/mies. z alertem e-mail przy 1%, 50% i 100% oraz alert prognozowanych kosztów. Uwaga: budżet w Azure **tylko powiadamia**, nie blokuje usług.
 5. **Azure Policy „Allowed resource types”** na grupie zasobów: dozwolone tylko `Microsoft.Web/staticSites` i `Microsoft.DocumentDB/databaseAccounts`. Blokuje przypadkowe utworzenie czegokolwiek innego.
 6. **Application Insights**: wyłączone; jeśli włączone, to z dziennym limitem ingestu (np. 0,1 GB) i krótką retencją.
-7. **Ochrona przed nadużyciem API**: wszystkie endpointy za logowaniem; limity rozmiaru żądań; paginacja; nadmiar ruchu i tak kończy się na 429 z Cosmos zamiast kosztów.
+7. **Ochrona przed nadużyciem API**: wszystkie endpointy poza logowaniem wymagają sesji; logowanie ma limity prób i opóźnienia; limity rozmiaru żądań; paginacja; nadmiar ruchu i tak kończy się na 429 z Cosmos zamiast kosztów.
 8. **Comiesięczny przegląd**: w README checklista „sprawdź Cost Management i limity”, a w aplikacji (zakładka Ustawienia) informacja o zużytym miejscu w bazie.
 9. **Subskrypcja Azure for Students na start** (bez karty), z planem przejścia opisanym w 10.3.
 
@@ -545,14 +590,14 @@ Jeśli wolisz relacyjną bazę mimo usypiania, wariant B jest w pełni wykonalny
 | Zmiana warunków darmowych planów przez Microsoft | Niskie/średnie | Wysoki | Monitoring ogłoszeń, eksport danych, warstwa repozytoriów pozwalająca zmienić bazę |
 | Brak SLA w SWA Free | Niskie | Średni | Akceptowalne dla jednego użytkownika; plan Standard ~9 USD/mies. tylko za Twoją zgodą |
 | Zimny start funkcji (kilka sekund po dłuższej przerwie) | Wysokie | Niski | Szkielety ładowania (skeleton UI), cache TanStack Query, lekki bundle API |
-| Tylko logowanie Microsoft/GitHub (brak Google, e-mail+hasło) w planie Free | Pewne | Średni | Konto Microsoft jest darmowe i może używać dowolnego e-maila; własny dostawca (np. Google) wymaga planu Standard |
+| Własne logowanie to więcej odpowiedzialności (hasła, sesje, zgadywanie haseł) | Średnie | Wysoki | Sprawdzone biblioteki (Argon2id), brak publicznej rejestracji, limity prób, testy bezpieczeństwa logowania, opcjonalnie 2FA (TOTP) później |
+| **Platforma SWA a ciasteczka z API**: na GitHubie są zgłoszenia (Azure/static-web-apps #760), że wdrożone SWA gubi `Set-Cookie` z atrybutem `SameSite` lub `Domain`; SWA potrafi też nadpisywać nagłówek `Authorization` | Średnie | Wysoki | **Test na początku Etapu 3** (sekcja 9.1): jeśli ciasteczko z `SameSite` nie przejdzie, wariant zapasowy opisany w 9.1. Nie używamy nagłówka `Authorization`. |
 | Błąd w logice finansowej | Średnie | Wysoki | Logika w czystej domenie, testy jednostkowe niezmienników, testy właściwości (property-based) alokacji, raport spójności, brak fizycznego usuwania płatności |
 | Brak relacyjnych ograniczeń w Cosmos | Średnie | Średni | Jak wyżej; transakcje w partycji; `_etag` |
 | Utrata danych przez błąd użytkownika | Średnie | Wysoki | Unieważnianie zamiast usuwania, dziennik aktywności, backup Cosmos, eksport JSON, opcjonalna kopia tygodniowa |
 | Konflikty przy edycji z dwóch urządzeń | Niskie | Niski | Współbieżność optymistyczna (`_etag`) i komunikat „dane zmieniły się, odśwież” |
 | Klucz Cosmos w ustawieniach aplikacji (brak Managed Identity w Free) | Niskie | Wysoki | Klucz tylko w ustawieniach SWA, nigdy w repo, możliwość rotacji, dostęp do portalu Azure chroniony MFA |
 | Limit 45 s na żądanie API | Niskie | Niski | Operacje są krótkie; duże eksporty stronicowane |
-| Gotowy dostawca Microsoft wpuszcza każde konto | Pewne | Wysoki, gdyby nie mitygacja | Lista dozwolonych (membership) w API, testy autoryzacji |
 
 ---
 
@@ -573,7 +618,7 @@ Limity Cloudflare i Vercel zweryfikuję dokładnie dopiero, jeśli wybierzesz t�
 | Etap | Zakres | Rezultat |
 |---|---|---|
 | 2. UX/UI | Mapa aplikacji, nawigacja (sidebar), makiety dashboardu, ucznia, kalendarza, finansów, raportów; system kolorów i typografii, jasny/ciemny motyw, zachowanie na telefonie | Dokument + klikalny prototyp do akceptacji |
-| 3. Implementacja | Moduł po module: fundament (monorepo, auth, tenant) → uczniowie → kalendarz i serie → należności i płatności → dashboard → raporty i CSV → eksport/usuwanie/demo | Pull requesty per moduł, każdy z testami |
+| 3. Implementacja | Na start test logowania na darmowym SWA (sekcja 9.1), potem moduł po module: fundament (monorepo, logowanie i konta, tenant) → uczniowie → kalendarz i serie → należności i płatności → dashboard → raporty i CSV → eksport/usuwanie/demo | Pull requesty per moduł, każdy z testami |
 | 4. Testy | Finanse, alokacje, płatności częściowe, cykliczność i zmiana czasu, walidacja, autoryzacja, responsywność (Playwright) | Raport z testów |
 | 5. Wdrożenie | Bicep, GitHub Actions, polityki kosztowe, README (lokalnie + Azure), weryfikacja limitów | Działająca aplikacja na Azure za 0 zł |
 
@@ -583,7 +628,7 @@ Limity Cloudflare i Vercel zweryfikuję dokładnie dopiero, jeśli wybierzesz t�
 
 **Decyzje architektoniczne:**
 1. **Baza danych**: akceptujesz Cosmos DB Free Tier (rekomendacja), czy wolisz Azure SQL (relacyjna, ale usypiana, z miesięcznym budżetem czasu)?
-2. **Logowanie**: czy logowanie kontem Microsoft (lub GitHub) jest OK? Google albo e-mail + hasło wymagałyby płatnego planu Standard (~9 USD/mies.) lub innego hostingu.
+2. **Logowanie**: ustalone, login + hasło, konta zakładasz Ty (sekcja 9.1). Doprecyzuj: (a) czy chcesz od razu opcjonalne 2FA (kod z aplikacji typu Google Authenticator), czy później? (b) jak długo ma trwać sesja na zaufanym urządzeniu (proponuję 30 dni z „zapamiętaj mnie”, inaczej 12 h)? (c) czy możesz zgodzić się na utworzenie **darmowego** zasobu Static Web Apps Free na początku Etapu 3, żeby sprawdzić działanie ciasteczek na prawdziwej platformie?
 3. **Frontend**: akceptujesz React + Vite (SPA) zamiast Next.js, z uzasadnieniem z sekcji 3.4?
 
 **Kontekst i dane:**
@@ -607,6 +652,7 @@ Limity Cloudflare i Vercel zweryfikuję dokładnie dopiero, jeśli wybierzesz t�
 Limity zweryfikowane 12.12.2026:
 
 - Azure Static Web Apps: [limity (quotas)](https://learn.microsoft.com/azure/static-web-apps/quotas), [plany Free/Standard](https://learn.microsoft.com/azure/static-web-apps/plans), [API: przegląd](https://learn.microsoft.com/azure/static-web-apps/apis-overview), [zarządzane funkcje](https://learn.microsoft.com/azure/static-web-apps/apis-functions), [obsługiwane środowiska uruchomieniowe](https://learn.microsoft.com/azure/static-web-apps/languages-runtimes), [uwierzytelnianie](https://learn.microsoft.com/azure/static-web-apps/authentication-authorization), [ograniczanie dostawcy Entra ID (Q&A)](https://learn.microsoft.com/en-us/answers/questions/1418104/how-can-you-limit-which-tenant-authentication-is-a), [wycofanie „database connections”](https://mc.merill.net/message/AZ500848)
+- Własne logowanie: [zgłoszenie: SWA gubi ciasteczka z `SameSite`/`Domain` (Azure/static-web-apps #760)](https://github.com/Azure/static-web-apps/issues/760), [zarządzane Functions SWA: wbudowane Easy Auth nie do wyłączenia (Q&A)](https://learn.microsoft.com/en-us/answers/questions/5658836/static-web-app-with-managed-function-cant-turn-off), [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
 - Azure Functions: [cennik i darmowe granty](https://azure.microsoft.com/pricing/details/functions/), [Flex Consumption](https://learn.microsoft.com/azure/azure-functions/flex-consumption-plan), [plan Consumption i wycofanie Linux Consumption](https://learn.microsoft.com/azure/azure-functions/consumption-plan)
 - Azure Cosmos DB: [Free Tier](https://learn.microsoft.com/azure/cosmos-db/free-tier), [backup ciągły](https://learn.microsoft.com/azure/cosmos-db/continuous-backup-restore-introduction)
 - Azure SQL Database: [darmowa oferta](https://learn.microsoft.com/azure/azure-sql/database/free-offer)
