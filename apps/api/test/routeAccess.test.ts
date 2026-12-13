@@ -54,10 +54,18 @@ describe('dostęp do wszystkich tras', () => {
     ).toEqual(['auth-login', 'calendar-ics', 'health']);
   });
 
-  it('health nie dotyka bazy i mówi tylko, skąd API bierze adres klienta', async () => {
-    const res = await call('health', { headers: { 'x-azure-clientip': '203.0.113.7' } });
-    expect(res.jsonBody).toEqual({ status: 'ok', ipHeader: 'x-azure-clientip' });
-    expect((await call('health')).jsonBody).toEqual({ status: 'ok', ipHeader: 'x-forwarded-for' });
+  it('health pokazuje tylko kształt nagłówków IP, bez samych adresów', async () => {
+    const res = await call('health', {
+      headers: {
+        'x-forwarded-for': '198.51.100.7, 203.0.113.9:443',
+        'x-azure-clientip': '203.0.113.9',
+      },
+    });
+    expect(res.jsonBody).toEqual({
+      status: 'ok',
+      ip: { 'x-azure-clientip': [false], 'x-forwarded-for': [true, false] },
+    });
+    expect(JSON.stringify(res.jsonBody)).not.toContain('203.0.113.9');
   });
 
   const guarded = allRoutes.filter((r) => r.access !== 'public');
