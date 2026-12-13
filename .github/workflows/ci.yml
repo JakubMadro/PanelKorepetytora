@@ -48,3 +48,16 @@ jobs:
           COSMOS_TEST_ENDPOINT: http://localhost:8081
       - name: Build
         run: pnpm build
+      - name: Przeglądarka do testów end-to-end
+        run: pnpm --filter @panel/e2e exec playwright install --with-deps chromium
+      - name: Testy end-to-end (przeglądarka + API + emulator)
+        run: pnpm e2e
+        env:
+          COSMOS_TEST_ENDPOINT: http://localhost:8081
+      - name: Raport z testów end-to-end
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: e2e/playwright-report
+          retention-days: 7

@@ -1,0 +1,16 @@
+{
+  "name": "@panel/e2e",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "e2e": "playwright test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@azure/cosmos": "^4.10.3",
+    "@playwright/test": "1.63.0",
+    "@types/node": "^22.20.8",
+    "typescript": "~5.9.3"
+  }
+}

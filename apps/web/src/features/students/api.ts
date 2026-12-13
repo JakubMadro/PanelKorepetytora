@@ -23,7 +23,11 @@ export function useCreateSubject() {
   return useMutation({
     mutationFn: async (input: SubjectInput) =>
       (await api<{ subject: Subject }>('POST', 'subjects', input)).subject,
-    onSuccess: () => qc.invalidateQueries({ queryKey: keys.subjects }),
+    onSuccess: (subject) => {
+      // od razu na liście (formularz ucznia wybiera nowy przedmiot), potem odświeżenie
+      qc.setQueryData<Subject[]>(keys.subjects, (list) => (list ? [...list, subject] : [subject]));
+      return qc.invalidateQueries({ queryKey: keys.subjects });
+    },
   });
 }
 

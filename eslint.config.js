@@ -4,7 +4,16 @@ import globals from 'globals';
 import prettier from 'eslint-config-prettier';
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/deploy/**', '**/coverage/**', 'docs/**'] },
+  {
+    ignores: [
+      '**/dist/**',
+      '**/deploy/**',
+      '**/coverage/**',
+      'docs/**',
+      'e2e/test-results/**',
+      'e2e/playwright-report/**',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

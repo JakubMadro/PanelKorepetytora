@@ -224,3 +224,26 @@ describe('usuwanie', () => {
     expect((await del('marek')).status).toBe(404);
   });
 });
+
+describe('limit prób hasła w zalogowanej sesji', () => {
+  it('po 5 błędnych hasłach przy usuwaniu danych i zmianie hasła blokuje kolejne próby', async () => {
+    await addRealStudent(marek);
+    const wipe = (password: string) =>
+      call('data-wipe', { cookie: marek, body: { password, confirm: 'USUŃ' } });
+    for (let i = 0; i < 3; i++) expect((await wipe('zle-haslo')).status).toBe(400);
+    const change = (currentPassword: string) =>
+      call('auth-change-password', {
+        cookie: marek,
+        body: { currentPassword, newPassword: 'Calkiem-nowe-haslo-2026' },
+      });
+    for (let i = 0; i < 2; i++) expect((await change('zle-haslo')).status).toBe(400);
+    // limit wspólny dla konta: nawet poprawne hasło jest teraz odrzucane
+    expect((await wipe(PASS)).status).toBe(429);
+    expect((await change(PASS)).status).toBe(429);
+    expect((await docsOf('marek')).length).toBeGreaterThan(0);
+    // inne konto nie jest objęte blokadą
+    expect(
+      (await call('data-wipe', { cookie: ewa, body: { password: PASS, confirm: 'USUŃ' } })).status,
+    ).toBe(200);
+  });
+});

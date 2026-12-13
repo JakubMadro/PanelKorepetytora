@@ -3,10 +3,10 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
-  lazyRouteComponent,
   Navigate,
   Outlet,
 } from '@tanstack/react-router';
+import { lazy } from 'react';
 import { AccountPage } from '@/features/account/AccountPage';
 import { UsersPage } from '@/features/admin/UsersPage';
 import { useMe } from '@/features/auth/api';
@@ -96,15 +96,19 @@ const calendarSearchSchema = z.object({
   widok: z.enum(CALENDAR_VIEWS).optional().catch(undefined),
   data: z.iso.date().optional().catch(undefined),
 });
+// Kalendarz (FullCalendar) ładowany dopiero przy wejściu, żeby logowanie było szybkie.
+// React.lazy zamiast lazyRouteComponent: ten drugi w React 19 wywołuje ostrzeżenie o use().
+const loadCalendar = () => import('@/features/calendar/CalendarPage');
+const CalendarPage = lazy(() => loadCalendar().then((m) => ({ default: m.CalendarPage })));
 const calendarRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: '/kalendarz',
   validateSearch: calendarSearchSchema,
-  // Kalendarz (FullCalendar) ładowany dopiero przy wejściu, żeby logowanie było szybkie.
-  component: only(
-    'owner',
-    lazyRouteComponent(() => import('@/features/calendar/CalendarPage'), 'CalendarPage'),
-  ),
+  // wczytanie pakietu już przy najechaniu na link (defaultPreload: 'intent'), bez czekania
+  loader: () => {
+    void loadCalendar();
+  },
+  component: only('owner', CalendarPage),
 });
 const financeSearchSchema = z.object({
   zakladka: z.enum(FINANCE_TABS).catch('naleznosci'),
