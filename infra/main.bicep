@@ -10,8 +10,12 @@
 // - budżet 1 USD/mies. z alertami e-mail (tylko powiadamia),
 // - zasada Azure Policy: w tej grupie można tworzyć tylko powyższe typy zasobów.
 
-@description('Region obu zasobów. SWA Free jest dostępne m.in. w westeurope.')
+@description('Region bazy Cosmos DB (tu leżą dane).')
 param location string = 'westeurope'
+
+@description('Region Static Web Apps (strona jest globalna, tu działa API). SWA ma tylko te regiony.')
+@allowed(['westeurope', 'eastus2', 'centralus', 'westus2', 'eastasia'])
+param swaLocation string = 'westeurope'
 
 @description('Prefiks nazw (małe litery i cyfry). Nazwa konta Cosmos musi być unikalna w całym Azure.')
 @minLength(3)
@@ -108,7 +112,7 @@ resource tenantDataContainer 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases
 // --- Static Web Apps Free (frontend + zarządzane API) ---
 resource swa 'Microsoft.Web/staticSites@2024-04-01' = {
   name: '${namePrefix}-web'
-  location: location
+  location: swaLocation
   sku: {
     name: 'Free'
     tier: 'Free'
