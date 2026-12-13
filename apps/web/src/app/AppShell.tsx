@@ -1,6 +1,7 @@
 import type { PublicUser } from '@panel/contracts';
 import { Link, Navigate, Outlet, useNavigate } from '@tanstack/react-router';
 import {
+  CalendarDays,
   GraduationCap,
   LogOut,
   Moon,
@@ -27,6 +28,7 @@ function navFor(user: PublicUser, t: (k: string) => string): NavItem[] {
   if (user.role === 'admin') items.push({ to: '/uzytkownicy', label: t('nav.users'), icon: Users });
   if (user.role === 'owner') {
     items.push(
+      { to: '/kalendarz', label: t('nav.calendar'), icon: CalendarDays },
       { to: '/uczniowie', label: t('nav.students'), icon: GraduationCap },
       { to: '/ustawienia', label: t('nav.settings'), icon: Settings },
     );

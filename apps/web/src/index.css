@@ -88,3 +88,46 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* FullCalendar dopasowany do tokenów aplikacji (oba motywy). */
+.fc {
+  --fc-border-color: var(--border);
+  --fc-page-bg-color: var(--surface);
+  --fc-neutral-bg-color: var(--surface-2);
+  --fc-list-event-hover-bg-color: var(--surface-2);
+  --fc-today-bg-color: color-mix(in srgb, var(--accent) 6%, transparent);
+  --fc-now-indicator-color: #e11d48;
+  --fc-event-text-color: var(--fg);
+  font-size: 13px;
+}
+.fc .fc-col-header-cell-cushion,
+.fc .fc-daygrid-day-number,
+.fc .fc-list-day-text,
+.fc .fc-list-day-side-text {
+  color: var(--fg);
+  text-decoration: none;
+  font-weight: 500;
+}
+.fc .fc-timegrid-slot-label-cushion,
+.fc .fc-timegrid-axis-cushion {
+  color: var(--muted);
+}
+.fc .fc-timegrid-slot {
+  height: 2.25em;
+}
+.fc .fc-timegrid-event.lesson,
+.fc .fc-daygrid-event.lesson {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.fc .fc-v-event .fc-event-main,
+.fc .fc-daygrid-event .fc-event-main {
+  color: var(--fg);
+}
+.fc .fc-highlight {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+}
+.fc-theme-standard .fc-list-day-cushion {
+  background: var(--surface-2);
+}

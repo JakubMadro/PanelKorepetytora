@@ -1,6 +1,7 @@
 import { adminRoutes } from './functions/admin';
 import { authRoutes } from './functions/auth';
 import { healthRoutes } from './functions/health';
+import { lessonRoutes } from './functions/lessons';
 import { studentRoutes } from './functions/students';
 import type { RouteOptions } from './http/route';
 
@@ -10,4 +11,5 @@ export const allRoutes: RouteOptions[] = [
   ...authRoutes,
   ...adminRoutes,
   ...studentRoutes,
+  ...lessonRoutes,
 ];

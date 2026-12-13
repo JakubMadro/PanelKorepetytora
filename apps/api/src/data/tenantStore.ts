@@ -1,4 +1,4 @@
-import type { Container } from '@azure/cosmos';
+import type { Container, JSONObject, OperationInput } from '@azure/cosmos';
 import { ConflictError } from './authTypes';
 
 /** Wspólne pola każdego dokumentu w kontenerze `tenantData` (pk = tenantId). */
@@ -15,13 +15,33 @@ export interface TenantDoc {
  * Dostęp do danych jednego korepetytora. Każda operacja wymaga tenantId pochodzącego z sesji,
  * więc nie da się odczytać ani zapisać danych innego najemcy.
  */
+/** Warunek zapytania na polu dokumentu (nazwa pola z kodu, nigdy z żądania). */
+export interface Where {
+  field: string;
+  op: '=' | '>=' | '<=' | '<' | '>';
+  value: string | number | boolean | null;
+}
+
+/** Operacja w transakcji (wszystkie albo żadna, w jednej partycji najemcy). */
+export type BatchOp =
+  | { kind: 'create'; doc: TenantDoc }
+  | { kind: 'replace'; doc: TenantDoc; etag: string }
+  | { kind: 'delete'; id: string; etag: string };
+
+/** Limit operacji w jednej transakcji Cosmos DB. */
+export const MAX_BATCH_OPS = 100;
+
 export interface TenantStore {
   get<T extends TenantDoc>(tenantId: string, type: T['type'], id: string): Promise<T | null>;
-  list<T extends TenantDoc>(tenantId: string, type: T['type']): Promise<T[]>;
+  list<T extends TenantDoc>(tenantId: string, type: T['type'], where?: Where[]): Promise<T[]>;
+  /** Transakcja: rzuca ConflictError, gdy którykolwiek dokument zmienił się w międzyczasie. */
+  batch(tenantId: string, ops: BatchOp[]): Promise<void>;
   create<T extends TenantDoc>(doc: T): Promise<T>;
   /** Zapis z kontrolą wersji (ETag). Rzuca ConflictError, gdy dokument zmienił się w międzyczasie. */
   replace<T extends TenantDoc>(doc: T, etag: string): Promise<T>;
 }
+
+const FIELD_RE = /^[a-zA-Z][a-zA-Z0-9]*$/;
 
 function statusOf(err: unknown): number | undefined {
   return typeof err === 'object' && err !== null && 'code' in err
@@ -42,17 +62,50 @@ export class CosmosTenantStore implements TenantStore {
     }
   }
 
-  async list<T extends TenantDoc>(tenantId: string, type: T['type']) {
+  async list<T extends TenantDoc>(tenantId: string, type: T['type'], where: Where[] = []) {
+    const clauses = ['c.type = @type'];
+    const parameters: { name: string; value: Where['value'] }[] = [{ name: '@type', value: type }];
+    where.forEach((w, i) => {
+      if (!FIELD_RE.test(w.field)) throw new Error(`Niedozwolone pole: ${w.field}`);
+      clauses.push(`c.${w.field} ${w.op} @p${i}`);
+      parameters.push({ name: `@p${i}`, value: w.value });
+    });
     const { resources } = await this.container.items
       .query<T>(
-        {
-          query: 'SELECT * FROM c WHERE c.type = @type',
-          parameters: [{ name: '@type', value: type }],
-        },
+        { query: `SELECT * FROM c WHERE ${clauses.join(' AND ')}`, parameters },
         { partitionKey: tenantId },
       )
       .fetchAll();
     return resources;
+  }
+
+  async batch(tenantId: string, ops: BatchOp[]) {
+    if (ops.length === 0) return;
+    if (ops.length > MAX_BATCH_OPS) throw new Error('Zbyt wiele operacji w transakcji');
+    const operations: OperationInput[] = ops.map((op) => {
+      if (op.kind !== 'delete' && op.doc.tenantId !== tenantId)
+        throw new Error('Dokument innego najemcy');
+      switch (op.kind) {
+        case 'create':
+          return { operationType: 'Create', resourceBody: op.doc as unknown as JSONObject };
+        case 'replace':
+          return {
+            operationType: 'Replace',
+            id: op.doc.id,
+            resourceBody: op.doc as unknown as JSONObject,
+            ifMatch: op.etag,
+          };
+        case 'delete':
+          return { operationType: 'Delete', id: op.id, ifMatch: op.etag };
+      }
+    });
+    const response = await this.container.items.batch(operations, tenantId);
+    const results = response.result ?? [];
+    const failed = results.find((r) => r.statusCode >= 400 && r.statusCode !== 424);
+    if (failed || results.length !== ops.length) {
+      if (failed && [404, 409, 412].includes(failed.statusCode)) throw new ConflictError('batch');
+      throw new Error(`Transakcja nie powiodła się (${failed?.statusCode ?? response.code})`);
+    }
   }
 
   async create<T extends TenantDoc>(doc: T) {
