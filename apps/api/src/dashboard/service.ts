@@ -53,7 +53,10 @@ export class DashboardService {
           { field: 'accrualDate', op: '>=', value: `${year}-01-01` },
           { field: 'accrualDate', op: '<=', value: `${year}-12-31` },
         ]),
-        store.list<PaymentDoc>(tenantId, 'payment'),
+        // wykres roku + „ostatnie płatności” (także z końcówki poprzedniego roku)
+        store.list<PaymentDoc>(tenantId, 'payment', [
+          { field: 'receivedOn', op: '>=', value: `${year - 1}-01-01` },
+        ]),
         store.list<RefundDoc>(tenantId, 'refund', [
           { field: 'refundedOn', op: '>=', value: `${year}-01-01` },
           { field: 'refundedOn', op: '<=', value: `${year}-12-31` },

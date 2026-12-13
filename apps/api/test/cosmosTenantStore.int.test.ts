@@ -89,6 +89,34 @@ describe.skipIf(!endpoint)('CosmosTenantStore (emulator)', () => {
     expect(found.map((d) => d.id)).toEqual(['a']);
   });
 
+  it('otwarte pozycje: nieopłacone należności i płatności z nadpłatą (nadzbiór, bez historii)', async () => {
+    const base = { tenantId: 'to', createdAt: 'x', updatedAt: 'x', voidedAt: null };
+    const charge = (id: string, amountGr: number, paidGr: number, voidedAt: string | null = null) =>
+      ({ ...base, id, type: 'charge', amountGr, paidGr, voidedAt }) as TenantDoc;
+    const payment = (id: string, amountGr: number, refundedGr: number, allocs: number[]) =>
+      ({
+        ...base,
+        id,
+        type: 'payment',
+        amountGr,
+        refundedGr,
+        allocations: allocs.map((amountGr, i) => ({ chargeId: `c${i}`, amountGr })),
+      }) as TenantDoc;
+    await store.batch('to', [
+      { kind: 'create', doc: charge('c-paid', 100, 100) },
+      { kind: 'create', doc: charge('c-part', 100, 40) },
+      { kind: 'create', doc: charge('c-void', 100, 0, '2026-01-01T00:00:00Z') },
+      { kind: 'create', doc: payment('p-used', 100, 0, [60, 40]) },
+      { kind: 'create', doc: payment('p-left', 100, 10, [60]) },
+      { kind: 'create', doc: payment('p-none', 100, 0, []) },
+      { kind: 'create', doc: payment('p-refunded', 100, 40, [60]) },
+    ]);
+    const ids = async (items: 'unpaidCharges' | 'paymentsWithCredit') =>
+      (await store.listOpen('to', items)).map((d) => d.id).sort();
+    expect(await ids('unpaidCharges')).toEqual(['c-part']);
+    expect(await ids('paymentsWithCredit')).toEqual(['p-left', 'p-none']);
+  });
+
   it('kalendarz: seria, dogenerowanie i edycja „te i następne” na prawdziwej bazie', async () => {
     const cal = new CalendarService({ store, students: service });
     const subject = await service.createSubject('t3', { name: 'Biologia', color: '#16A34A' });

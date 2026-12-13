@@ -615,13 +615,19 @@ export class FinanceService {
 
   /** Salda wszystkich uczniów (stan na dziś) i miary okresu (docs/ETAP1, 6.1). */
   async summary(tenantId: string, from: string, to: string): Promise<FinanceSummary> {
-    const [charges, payments, refunds] = await Promise.all([
-      this.store.list<ChargeDoc>(tenantId, 'charge'),
-      this.store.list<PaymentDoc>(tenantId, 'payment'),
-      this.store.list<RefundDoc>(tenantId, 'refund'),
+    // Salda z otwartych pozycji, miary okresu z dokumentów okresu: bez czytania całej historii.
+    const range = (field: string) => [
+      { field, op: '>=' as const, value: from },
+      { field, op: '<=' as const, value: to },
+    ];
+    const [unpaid, withCredit, charges, payments, refunds] = await Promise.all([
+      this.store.listOpen<ChargeDoc>(tenantId, 'unpaidCharges'),
+      this.store.listOpen<PaymentDoc>(tenantId, 'paymentsWithCredit'),
+      this.store.list<ChargeDoc>(tenantId, 'charge', range('accrualDate')),
+      this.store.list<PaymentDoc>(tenantId, 'payment', range('receivedOn')),
+      this.store.list<RefundDoc>(tenantId, 'refund', range('refundedOn')),
     ]);
     const live = <T extends { voidedAt: string | null }>(xs: T[]) => xs.filter((x) => !x.voidedAt);
-    const inRange = (d: string) => d >= from && d <= to;
     const balances = new Map<string, StudentBalance>();
     const bal = (id: string) => {
       let b = balances.get(id);
@@ -631,7 +637,7 @@ export class FinanceService {
       }
       return b;
     };
-    for (const c of live(charges)) {
+    for (const c of live(unpaid)) {
       const owed = c.amountGr - c.paidGr;
       if (owed <= 0) continue;
       const b = bal(c.studentId);
@@ -639,17 +645,17 @@ export class FinanceService {
       b.unpaidCount += 1;
       if (!b.oldestUnpaid || c.accrualDate < b.oldestUnpaid) b.oldestUnpaid = c.accrualDate;
     }
-    for (const p of live(payments)) {
+    for (const p of live(withCredit)) {
       const left = unallocated(p);
       if (left > 0) bal(p.studentId).creditGr += left;
     }
-    const refundedGr = sum(live(refunds).filter((r) => inRange(r.refundedOn)));
+    const refundedGr = sum(live(refunds));
     const all = [...balances.values()];
     return {
       from,
       to,
-      accruedGr: sum(live(charges).filter((c) => inRange(c.accrualDate))),
-      receivedGr: sum(live(payments).filter((p) => inRange(p.receivedOn))) - refundedGr,
+      accruedGr: sum(live(charges)),
+      receivedGr: sum(live(payments)) - refundedGr,
       refundedGr,
       debtGr: all.reduce((s, b) => s + b.debtGr, 0),
       creditGr: all.reduce((s, b) => s + b.creditGr, 0),
