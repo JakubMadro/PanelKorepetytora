@@ -18,6 +18,9 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ApiRequestError } from '@/lib/api';
 import { SubjectChip } from '@/features/students/SubjectChip';
+import { useCharges } from '@/features/finance/api';
+import { PaymentForm } from '@/features/finance/forms';
+import { ChargeStatusBadge } from '@/features/finance/shared';
 import { useDeleteLesson, useSeries, useSetLessonStatus } from './api';
 
 const TONE: Record<LessonStatus, 'accent' | 'ok' | 'neutral' | 'warn'> = {
@@ -32,7 +35,11 @@ export function StatusBadge({ status }: { status: LessonStatus }) {
   return <Badge tone={TONE[status]}>{t(`calendar.statuses.${status}`)}</Badge>;
 }
 
-type Step = { kind: 'view' } | { kind: 'status'; status: LessonStatus } | { kind: 'delete' };
+type Step =
+  | { kind: 'view' }
+  | { kind: 'status'; status: LessonStatus }
+  | { kind: 'delete' }
+  | { kind: 'pay' };
 
 export function LessonDetails({
   lesson,
@@ -54,6 +61,8 @@ export function LessonDetails({
   const [error, setError] = useState<string | null>(null);
   const setStatus = useSetLessonStatus();
   const series = useSeries(lesson.seriesId);
+  const charges = useCharges({ studentId: lesson.studentId }, lesson.chargeId !== null);
+  const charge = charges.data?.find((c) => c.id === lesson.chargeId);
   const started = new Date(lesson.startsAt) <= now;
 
   const quick = async (status: LessonStatus) => {
@@ -78,6 +87,9 @@ export function LessonDetails({
         onDone={onDone}
       />
     );
+  }
+  if (step.kind === 'pay') {
+    return <PaymentForm studentId={lesson.studentId} onDone={(message) => onDone(message)} />;
   }
   if (step.kind === 'delete') {
     return (
@@ -127,6 +139,20 @@ export function LessonDetails({
             </span>
           )}
         </dd>
+        {charge && (
+          <>
+            <dt className="text-muted">{t('finance.lessonCharge')}</dt>
+            <dd className="m-0 flex flex-wrap items-center gap-2 tabular">
+              {formatPLN(charge.amountGr)}
+              <ChargeStatusBadge charge={charge} />
+              {charge.status === 'partial' && (
+                <span className="text-xs text-muted">
+                  {t('finance.paidOf', { amount: formatPLN(charge.paidGr) })}
+                </span>
+              )}
+            </dd>
+          </>
+        )}
         {lesson.seriesId && (
           <>
             <dt className="text-muted">{t('calendar.series')}</dt>
@@ -175,7 +201,17 @@ export function LessonDetails({
             {t('calendar.markPlanned')}
           </Button>
         )}
+        {charge && charge.status !== 'paid' && (
+          <Button variant="primary" onClick={() => setStep({ kind: 'pay' })}>
+            {t('finance.addPayment')}
+          </Button>
+        )}
       </div>
+      {charge && charge.paidGr > 0 && (
+        <p className="m-0 text-xs text-muted">
+          {t('finance.chargeReleaseInfo', { amount: formatPLN(charge.paidGr) })}
+        </p>
+      )}
       {lesson.status === 'planned' && !started && (
         <p className="m-0 text-xs text-muted">{t('calendar.futureInfo')}</p>
       )}

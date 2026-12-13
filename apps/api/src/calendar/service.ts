@@ -25,6 +25,7 @@ import {
 import { ConflictError } from '../data/authTypes';
 import { MAX_BATCH_OPS, type BatchOp, type TenantDoc, type TenantStore } from '../data/tenantStore';
 import { HttpError, notFound } from '../http/errors';
+import type { FinanceService } from '../finance/service';
 import type { StudentDoc, StudentsService } from '../students/service';
 
 export interface LessonDoc extends TenantDoc, Omit<Lesson, 'version'> {
@@ -90,6 +91,7 @@ export function toLesson(d: LessonDoc): Lesson {
     statusNote: d.statusNote,
     detached: d.detached,
     notes: d.notes,
+    chargeId: d.chargeId ?? null,
     createdAt: d.createdAt,
     updatedAt: d.updatedAt,
     version: version(d),
@@ -165,6 +167,8 @@ export class CalendarService {
   private readonly students: StudentsService;
   private readonly now: () => Date;
   private readonly horizonDays: number;
+  /** Rozliczenia: zmiana statusu tworzy albo unieważnia należność w tej samej transakcji. */
+  finance: FinanceService | null = null;
 
   constructor(deps: CalendarDeps) {
     this.store = deps.store;
@@ -242,6 +246,7 @@ export class CalendarService {
       statusNote: null,
       detached: false,
       notes: fields.notes,
+      chargeId: null,
       createdAt: now,
       updatedAt: now,
     };
@@ -796,7 +801,47 @@ export class CalendarService {
       // zmiana statusu wystąpienia serii nie odłącza go (seria i tak nie zmienia przeszłych zajęć)
       updatedAt: this.now().toISOString(),
     };
-    await this.commit(tenantId, [{ kind: 'replace', doc: this.strip(updated), etag: req.version }]);
+    const ops: BatchOp[] = [];
+    if (this.finance) {
+      // docs/ETAP1, 6.2: stara należność unieważniona (wpłaty wracają do przedpłaty),
+      // nowa powstaje tylko dla zajęć płatnych i od razu korzysta z przedpłaty.
+      const ledger = await this.finance.ledger(tenantId, lesson.studentId);
+      const amountGr =
+        req.status === 'completed'
+          ? lesson.priceGr
+          : decides && req.billing?.billable
+            ? req.billing.amountGr
+            : 0;
+      const source =
+        req.status === 'completed'
+          ? 'lesson_completed'
+          : req.status === 'cancelled'
+            ? 'lesson_cancelled'
+            : 'lesson_no_show';
+      const current = lesson.chargeId ? ledger.charges.get(lesson.chargeId) : undefined;
+      const unchanged =
+        current && !current.voidedAt && current.amountGr === amountGr && current.source === source;
+      // ta sama kwota i rodzaj (np. poprawka notatki): należność i jej rozliczenia zostają
+      if (!unchanged) {
+        if (lesson.chargeId) ledger.voidCharge(lesson.chargeId, 'Zmiana statusu zajęć');
+        const charge =
+          amountGr > 0
+            ? ledger.addCharge({
+                lessonId: lesson.id,
+                subjectId: lesson.subjectId,
+                source,
+                description: null,
+                amountGr,
+                accrualDate: lesson.date,
+              })
+            : null;
+        updated.chargeId = charge?.id ?? null;
+      }
+      ops.push(...ledger.ops());
+    }
+    ops.unshift({ kind: 'replace', doc: this.strip(updated), etag: req.version });
+    if (this.finance) await this.finance.commit(tenantId, ops);
+    else await this.commit(tenantId, ops);
     return this.getLesson(tenantId, id);
   }
 
