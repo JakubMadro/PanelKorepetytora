@@ -17,11 +17,13 @@ import { SidePanel } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useMe } from '@/features/auth/api';
+import { ApiRequestError } from '@/lib/api';
 import { applyApiErrors } from '@/lib/forms';
 import { formatInstant } from '@/lib/format';
 import {
   generateTemporaryPassword,
   useCreateUser,
+  useDeleteUser,
   useResetPassword,
   useSetUserStatus,
   useUsers,
@@ -34,6 +36,7 @@ export function UsersPage() {
   const setStatus = useSetUserStatus();
   const [creating, setCreating] = useState(false);
   const [resetting, setResetting] = useState<PublicUser | null>(null);
+  const [deleting, setDeleting] = useState<PublicUser | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   return (
@@ -129,6 +132,11 @@ export function UsersPage() {
                           {u.status === 'active' ? t('users.disable') : t('users.enable')}
                         </Button>
                       )}
+                      {u.login !== me.data?.login && u.status === 'disabled' && (
+                        <Button size="sm" variant="danger" onClick={() => setDeleting(u)}>
+                          {t('users.delete')}
+                        </Button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -161,7 +169,66 @@ export function UsersPage() {
           />
         )}
       </SidePanel>
+      <SidePanel
+        open={deleting !== null}
+        onOpenChange={(o) => !o && setDeleting(null)}
+        title={`${t('users.delete')}: ${deleting?.login ?? ''}`}
+      >
+        {deleting && (
+          <DeleteUserForm
+            user={deleting}
+            onDone={() => {
+              setNotice(t('users.deleted', { login: deleting.login }));
+              setDeleting(null);
+            }}
+          />
+        )}
+      </SidePanel>
     </div>
+  );
+}
+
+function DeleteUserForm({ user, onDone }: { user: PublicUser; onDone: () => void }) {
+  const { t } = useTranslation();
+  const del = useDeleteUser();
+  const [confirmLogin, setConfirmLogin] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    try {
+      await del.mutateAsync({ login: user.login, confirmLogin: confirmLogin.trim() });
+      onDone();
+    } catch (err) {
+      setError(
+        err instanceof ApiRequestError
+          ? (Object.values(err.fields)[0] ?? err.message)
+          : t('errors.generic'),
+      );
+    }
+  };
+  return (
+    <form onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-4">
+      <Alert tone="danger">
+        {t(user.role === 'owner' ? 'users.deleteOwnerInfo' : 'users.deleteInfo')}
+      </Alert>
+      <Field label={t('users.deleteConfirm', { login: user.login })} error={error ?? undefined}>
+        <Input
+          value={confirmLogin}
+          onChange={(e) => setConfirmLogin(e.target.value)}
+          autoComplete="off"
+          autoFocus
+        />
+      </Field>
+      <Button
+        type="submit"
+        variant="danger"
+        disabled={del.isPending || confirmLogin.trim() !== user.login}
+        className="self-start"
+      >
+        {t('users.deleteSubmit')}
+      </Button>
+    </form>
   );
 }
 

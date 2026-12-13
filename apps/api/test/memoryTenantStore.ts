@@ -40,6 +40,12 @@ export class MemoryTenantStore implements TenantStore {
       .map((d) => structuredClone(d) as unknown as T);
   }
 
+  async listAll(tenantId: string) {
+    return [...this.docs.values()]
+      .filter((d) => d.tenantId === tenantId)
+      .map((d) => structuredClone(d) as TenantDoc);
+  }
+
   async create<T extends TenantDoc>(doc: T) {
     if (this.docs.has(this.key(doc.tenantId, doc.id))) throw new Error('409');
     return this.put(doc);

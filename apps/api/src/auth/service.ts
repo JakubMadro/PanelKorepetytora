@@ -239,7 +239,45 @@ export class AuthService {
     return count;
   }
 
+  /** Potwierdzenie hasłem przed operacją nieodwracalną (np. usunięcie wszystkich danych). */
+  async confirmPassword(ctx: AuthContext, password: string): Promise<void> {
+    if (!(await verifyPassword(password, ctx.user.passwordHash))) {
+      throw new HttpError('VALIDATION_ERROR', 'Hasło jest nieprawidłowe.', {
+        password: 'Hasło jest nieprawidłowe.',
+      });
+    }
+  }
+
   // --- Administracja kontami ---
+
+  /**
+   * Sprawdza, czy konto można trwale usunąć: tylko wyłączone, nie własne, z potwierdzeniem
+   * loginu. Dane najemcy usuwa wywołujący (przed usunięciem konta), potem `deleteUser`.
+   */
+  async assertDeletable(actor: UserRecord, login: string, confirmLogin: string) {
+    if (actor.login === login) {
+      throw new HttpError('BAD_REQUEST', 'Nie możesz usunąć własnego konta.');
+    }
+    const user = await this.store.getUser(login);
+    if (!user) throw notFound('Konto');
+    if (user.status !== 'disabled') {
+      throw new HttpError('BAD_REQUEST', 'Najpierw wyłącz konto, potem możesz je usunąć.');
+    }
+    if (confirmLogin !== login) {
+      throw new HttpError('VALIDATION_ERROR', 'Login się nie zgadza.', {
+        confirmLogin: 'Wpisz login usuwanego konta.',
+      });
+    }
+    return user;
+  }
+
+  /** Usuwa sesje i samo konto (po usunięciu danych najemcy). */
+  async deleteUser(login: string): Promise<void> {
+    for (const s of await this.store.listSessions(login)) {
+      await this.store.deleteSession(s.id.slice('session:'.length));
+    }
+    await this.store.deleteUser(login);
+  }
 
   async createUser(input: {
     login: string;

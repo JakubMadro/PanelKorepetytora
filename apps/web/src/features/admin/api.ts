@@ -42,6 +42,18 @@ export function useSetUserStatus() {
   });
 }
 
+/** Trwałe usunięcie wyłączonego konta razem ze wszystkimi danymi korepetytora. */
+export function useDeleteUser() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ login, confirmLogin }: { login: string; confirmLogin: string }) =>
+      api<{ ok: true }>('POST', `admin/users/${encodeURIComponent(login)}/delete`, {
+        confirmLogin,
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: key }),
+  });
+}
+
 const ALPHABET = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
 /** Losowe hasło tymczasowe, np. "aB3d-Xk9m-Qr7t-Wz2p" (bez mylących znaków 0/O, 1/l). */

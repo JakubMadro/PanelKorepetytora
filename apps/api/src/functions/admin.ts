@@ -1,5 +1,6 @@
 import {
   createUserRequestSchema,
+  deleteUserRequestSchema,
   loginSchema,
   resetPasswordRequestSchema,
   setUserStatusRequestSchema,
@@ -7,7 +8,7 @@ import {
 import { toPublicUser } from '../auth/service';
 import { json } from '../http/respond';
 import { parseWith, readBody, type RouteOptions } from '../http/route';
-import { getAuthService } from '../services';
+import { getAuthService, getTenantDataService } from '../services';
 
 export const adminRoutes: RouteOptions[] = [
   {
@@ -53,6 +54,22 @@ export const adminRoutes: RouteOptions[] = [
       const body = await readBody(req, setUserStatusRequestSchema);
       const user = await getAuthService().setStatus(auth!.user, login, body.status);
       return json(200, { user: toPublicUser(user) });
+    },
+  },
+  {
+    // Trwałe usunięcie konta wraz ze wszystkimi danymi korepetytora (RODO).
+    name: 'admin-users-delete',
+    route: 'admin/users/{login}/delete',
+    methods: ['POST'],
+    access: 'admin',
+    handler: async ({ req, auth }) => {
+      const login = parseWith(loginSchema, req.params.login);
+      const body = await readBody(req, deleteUserRequestSchema);
+      const service = getAuthService();
+      const user = await service.assertDeletable(auth!.user, login, body.confirmLogin);
+      if (user.tenantId) await getTenantDataService().wipe(user.tenantId);
+      await service.deleteUser(login);
+      return json(200, { ok: true });
     },
   },
 ];

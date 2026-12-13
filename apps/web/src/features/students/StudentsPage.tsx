@@ -146,6 +146,12 @@ export function StudentsPage() {
           <Button variant="primary" onClick={() => setAdding(true)}>
             {t('students.add')}
           </Button>
+          <p className="m-0 text-sm text-muted">
+            {t('students.demoHint')}{' '}
+            <Link to="/ustawienia" className="text-accent-text">
+              {t('students.demoLink')}
+            </Link>
+          </p>
         </Card>
       ) : (
         students.isSuccess &&

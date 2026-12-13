@@ -1,6 +1,7 @@
 import { adminRoutes } from './functions/admin';
 import { authRoutes } from './functions/auth';
 import { calendarFeedRoutes } from './functions/calendarFeed';
+import { dataRoutes } from './functions/data';
 import { dashboardRoutes } from './functions/dashboard';
 import { financeRoutes } from './functions/finance';
 import { healthRoutes } from './functions/health';
@@ -18,4 +19,5 @@ export const allRoutes: RouteOptions[] = [
   ...financeRoutes,
   ...dashboardRoutes,
   ...calendarFeedRoutes,
+  ...dataRoutes,
 ];

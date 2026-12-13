@@ -68,6 +68,7 @@ export interface AuthStore {
   /** Zapis z kontrolą współbieżności (ETag). Rzuca ConflictError przy kolizji. */
   replaceUser(user: UserRecord): Promise<UserRecord>;
   listUsers(): Promise<UserRecord[]>;
+  deleteUser(login: string): Promise<void>;
 
   getSession(tokenHash: string): Promise<SessionRecord | null>;
   putSession(session: SessionRecord): Promise<void>;
