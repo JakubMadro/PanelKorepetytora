@@ -39,8 +39,9 @@ export function LessonEvent({
     <div
       className={cn(
         'flex h-full w-full min-w-0 flex-col overflow-hidden rounded-md border-l-[3px] px-1.5 py-0.5 text-[12px] leading-tight',
-        cancelled && 'border border-dashed border-muted opacity-75',
-        lesson.status === 'no_show' && 'opacity-70',
+        // status widać po obramowaniu, przekreśleniu i opisie; bez przygaszania (kontrast tekstu)
+        cancelled && 'border border-dashed border-muted',
+        lesson.status === 'no_show' && 'border border-dotted border-muted',
       )}
       style={{
         borderLeftColor: color,
@@ -65,7 +66,9 @@ export function LessonEvent({
         </span>
       )}
       {!compact && lesson.status === 'planned' && (
-        <span className="truncate text-[11px] text-muted tabular">{formatPLN(lesson.priceGr)}</span>
+        <span className="truncate text-[11px] text-muted-2 tabular">
+          {formatPLN(lesson.priceGr)}
+        </span>
       )}
     </div>
   );

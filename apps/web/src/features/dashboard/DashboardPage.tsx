@@ -265,7 +265,8 @@ export function DashboardPage() {
                       <button
                         type="button"
                         className="text-sm font-medium text-danger-fg tabular hover:underline"
-                        aria-label={`${t('finance.addPayment')}: ${studentName(look.student.get(b.studentId))}`}
+                        // nazwa zaczyna się od widocznej kwoty (WCAG 2.5.3)
+                        aria-label={`${formatPLN(b.debtGr)}, ${t('finance.addPayment')}: ${studentName(look.student.get(b.studentId))}`}
                         onClick={() => setPanel({ kind: 'pay', studentId: b.studentId })}
                       >
                         {formatPLN(b.debtGr)}

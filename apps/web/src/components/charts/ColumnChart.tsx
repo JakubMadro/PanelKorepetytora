@@ -151,7 +151,8 @@ export function ColumnChart({
             <svg
               viewBox={`0 0 ${W} ${H}`}
               className="h-auto w-full"
-              role="img"
+              // „group”, nie „img”: w środku są fokusowalne miesiące (role img nie może ich mieć)
+              role="group"
               aria-label={ariaLabel}
               onPointerLeave={() => setHover(null)}
             >
@@ -217,7 +218,7 @@ export function ColumnChart({
                       height={plotH + PAD.bottom}
                       fill="transparent"
                       tabIndex={0}
-                      role={onSelect ? 'button' : undefined}
+                      role={onSelect ? 'button' : 'img'}
                       aria-pressed={onSelect ? selected === i : undefined}
                       aria-label={describe(i)}
                       className={onSelect ? 'cursor-pointer' : undefined}

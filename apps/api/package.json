@@ -12,6 +12,7 @@
     "db:init": "tsx scripts/init-db.ts",
     "create-admin": "tsx scripts/create-user.ts --role admin",
     "create-user": "tsx scripts/create-user.ts",
+    "measure:db": "tsx scripts/measure-db.ts",
     "dev": "tsx watch scripts/dev-server.ts"
   },
   "dependencies": {

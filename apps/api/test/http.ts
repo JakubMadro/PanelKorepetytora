@@ -1,6 +1,9 @@
-import { HttpRequest, InvocationContext } from '@azure/functions';
+import functions from '@azure/functions';
 import { handleRequest, type RouteOptions } from '../src/http/route';
 import { allRoutes } from '../src/routes';
+
+// Import domyślny: działa też poza vitest (tsx, skrypty pomiarowe).
+const { HttpRequest, InvocationContext } = functions;
 
 export const ORIGIN = 'https://panel.example.pl';
 const log = new InvocationContext({ functionName: 'test' });

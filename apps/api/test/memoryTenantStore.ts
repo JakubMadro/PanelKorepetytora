@@ -1,5 +1,5 @@
 import { ConflictError } from '../src/data/authTypes';
-import type { BatchOp, TenantDoc, TenantStore, Where } from '../src/data/tenantStore';
+import type { BatchOp, OpenItems, TenantDoc, TenantStore, Where } from '../src/data/tenantStore';
 
 function test(doc: Record<string, unknown>, w: Where): boolean {
   const v = doc[w.field] as Where['value'] | undefined;
@@ -37,6 +37,20 @@ export class MemoryTenantStore implements TenantStore {
           d.type === type &&
           where.every((w) => test(d as unknown as Record<string, unknown>, w)),
       )
+      .map((d) => structuredClone(d) as unknown as T);
+  }
+
+  async listOpen<T extends TenantDoc>(tenantId: string, items: OpenItems) {
+    const open = (d: Record<string, unknown>) => {
+      if (d.voidedAt) return false;
+      const n = (k: string) => d[k] as number;
+      if (items === 'unpaidCharges') return d.type === 'charge' && n('paidGr') < n('amountGr');
+      if (d.type !== 'payment') return false;
+      const allocs = d.allocations as { amountGr: number }[];
+      return n('amountGr') - n('refundedGr') - allocs.reduce((s, a) => s + a.amountGr, 0) > 0;
+    };
+    return [...this.docs.values()]
+      .filter((d) => d.tenantId === tenantId && open(d as unknown as Record<string, unknown>))
       .map((d) => structuredClone(d) as unknown as T);
   }
 

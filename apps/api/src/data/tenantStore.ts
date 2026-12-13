@@ -22,6 +22,21 @@ export interface Where {
   value: string | number | boolean | null;
 }
 
+/**
+ * Otwarte pozycje finansowe: nieopłacone należności i płatności z niewykorzystaną kwotą.
+ * Dzięki nim saldo nie wymaga czytania całej historii (docs/ETAP4-testy.md, pomiar bazy).
+ * Baza może zwrócić nadzbiór (np. każdą płatność bez rozliczeń); dokładny warunek
+ * i tak liczy serwis finansów.
+ */
+export type OpenItems = 'unpaidCharges' | 'paymentsWithCredit';
+
+const OPEN_ITEMS_SQL: Record<OpenItems, string> = {
+  unpaidCharges: "c.type = 'charge' AND NOT IS_STRING(c.voidedAt) AND c.paidGr < c.amountGr",
+  paymentsWithCredit:
+    "c.type = 'payment' AND NOT IS_STRING(c.voidedAt) AND (ARRAY_LENGTH(c.allocations) = 0" +
+    ' OR c.amountGr - c.refundedGr > (SELECT VALUE SUM(a.amountGr) FROM a IN c.allocations))',
+};
+
 /** Operacja w transakcji (wszystkie albo żadna, w jednej partycji najemcy). */
 export type BatchOp =
   | { kind: 'create'; doc: TenantDoc }
@@ -34,6 +49,7 @@ export const MAX_BATCH_OPS = 100;
 export interface TenantStore {
   get<T extends TenantDoc>(tenantId: string, type: T['type'], id: string): Promise<T | null>;
   list<T extends TenantDoc>(tenantId: string, type: T['type'], where?: Where[]): Promise<T[]>;
+  listOpen<T extends TenantDoc>(tenantId: string, items: OpenItems): Promise<T[]>;
   /** Wszystkie dokumenty najemcy (eksport, dane demo, usuwanie konta). */
   listAll(tenantId: string): Promise<TenantDoc[]>;
   /** Transakcja: rzuca ConflictError, gdy którykolwiek dokument zmienił się w międzyczasie. */
@@ -77,6 +93,13 @@ export class CosmosTenantStore implements TenantStore {
         { query: `SELECT * FROM c WHERE ${clauses.join(' AND ')}`, parameters },
         { partitionKey: tenantId },
       )
+      .fetchAll();
+    return resources;
+  }
+
+  async listOpen<T extends TenantDoc>(tenantId: string, items: OpenItems) {
+    const { resources } = await this.container.items
+      .query<T>(`SELECT * FROM c WHERE ${OPEN_ITEMS_SQL[items]}`, { partitionKey: tenantId })
       .fetchAll();
     return resources;
   }
