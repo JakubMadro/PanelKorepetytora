@@ -69,9 +69,9 @@ describe('dostęp do wszystkich tras', () => {
     });
     expect(res.jsonBody).toEqual({
       status: 'ok',
-      ip: { 'x-azure-clientip': [false], 'x-forwarded-for': [true, false] },
+      ip: { 'x-azure-clientip': ['public'], 'x-forwarded-for': ['test', 'public'] },
     });
-    expect(JSON.stringify(res.jsonBody)).not.toContain('203.0.113.9');
+    expect(JSON.stringify(res.jsonBody)).not.toContain('203.0.113');
   });
 
   const guarded = allRoutes.filter((r) => r.access !== 'public');
