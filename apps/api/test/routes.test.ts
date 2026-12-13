@@ -1,53 +1,11 @@
-import { HttpRequest, InvocationContext } from '@azure/functions';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { setConfigForTests } from '../src/config';
 import { AuthService } from '../src/auth/service';
-import { adminRoutes } from '../src/functions/admin';
-import { authRoutes } from '../src/functions/auth';
-import { handleRequest, type RouteOptions } from '../src/http/route';
 import { setAuthServiceForTests } from '../src/services';
+import { call, ORIGIN } from './http';
 import { MemoryAuthStore } from './memoryAuthStore';
 
-const ORIGIN = 'https://panel.example.pl';
 const PASS = 'Bardzo-dlugie-haslo-42';
-const all = [...authRoutes, ...adminRoutes];
-const route = (name: string) => all.find((r) => r.name === name) as RouteOptions;
-const log = new InvocationContext({ functionName: 'test' });
-
-function request(
-  r: RouteOptions,
-  opts: {
-    body?: unknown;
-    cookie?: string;
-    origin?: string | null;
-    params?: Record<string, string>;
-  } = {},
-) {
-  const headers: Record<string, string> = {
-    'user-agent': 'vitest',
-    'x-forwarded-for': '1.2.3.4:5555',
-  };
-  const body = opts.body === undefined ? undefined : JSON.stringify(opts.body);
-  if (body) {
-    headers['content-type'] = 'application/json';
-    headers['content-length'] = String(Buffer.byteLength(body));
-  }
-  if (opts.origin !== null) headers.origin = opts.origin ?? ORIGIN;
-  if (opts.cookie) headers.cookie = opts.cookie;
-  const path = r.route.replace('{login}', opts.params?.login ?? '');
-  return new HttpRequest({
-    method: r.methods[0]!,
-    url: `${ORIGIN}/api/${path}`,
-    headers,
-    params: opts.params ?? {},
-    ...(body ? { body: { string: body } } : {}),
-  });
-}
-
-async function call(name: string, opts: Parameters<typeof request>[1] = {}) {
-  const r = route(name);
-  return handleRequest(r, request(r, opts), log);
-}
 
 let service: AuthService;
 

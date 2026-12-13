@@ -1,3 +1,4 @@
+import type { PublicUser } from '@panel/contracts';
 import {
   createRootRoute,
   createRoute,
@@ -10,6 +11,10 @@ import { UsersPage } from '@/features/admin/UsersPage';
 import { useMe } from '@/features/auth/api';
 import { ForcedPasswordChangePage } from '@/features/auth/ForcedPasswordChangePage';
 import { LoginPage } from '@/features/auth/LoginPage';
+import { SettingsPage } from '@/features/settings/SettingsPage';
+import { StudentPage } from '@/features/students/StudentPage';
+import { StudentsPage } from '@/features/students/StudentsPage';
+import { z } from 'zod';
 import { AppShell } from './AppShell';
 
 const rootRoute = createRootRoute({ component: Outlet });
@@ -29,8 +34,12 @@ const shellRoute = createRoute({ getParentRoute: () => rootRoute, id: 'app', com
 
 function HomeRedirect() {
   const me = useMe();
-  // Pulpit korepetytora pojawi się w module „Pulpit”; do tego czasu strona konta.
-  return <Navigate to={me.data?.role === 'admin' ? '/uzytkownicy' : '/konto'} replace />;
+  // Pulpit korepetytora pojawi się w module „Pulpit”; do tego czasu lista uczniów.
+  return me.data?.role === 'admin' ? (
+    <Navigate to="/uzytkownicy" replace />
+  ) : (
+    <Navigate to="/uczniowie" search={{ widok: 'active' }} replace />
+  );
 }
 
 const homeRoute = createRoute({
@@ -44,21 +53,54 @@ const accountRoute = createRoute({
   component: AccountPage,
 });
 
-function AdminOnly() {
-  const me = useMe();
-  if (me.data?.role !== 'admin') return <Navigate to="/" replace />;
-  return <UsersPage />;
+/** Ekran tylko dla danej roli; inni wracają na stronę startową (API i tak odmówi dostępu). */
+function only(role: PublicUser['role'], Page: () => React.ReactNode) {
+  return function RoleGuard() {
+    const me = useMe();
+    if (me.data?.role !== role) return <Navigate to="/" replace />;
+    return <Page />;
+  };
 }
+
 const usersRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: '/uzytkownicy',
-  component: AdminOnly,
+  component: only('admin', UsersPage),
+});
+
+const studentViews = ['active', 'inactive', 'archived', 'all'] as const;
+const studentsSearchSchema = z.object({
+  widok: z.enum(studentViews).catch('active'),
+  przedmiot: z.string().uuid().optional().catch(undefined),
+});
+const studentsRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/uczniowie',
+  validateSearch: studentsSearchSchema,
+  component: only('owner', StudentsPage),
+});
+const studentRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/uczniowie/$id',
+  component: only('owner', StudentPage),
+});
+const settingsRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/ustawienia',
+  component: only('owner', SettingsPage),
 });
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
   changePasswordRoute,
-  shellRoute.addChildren([homeRoute, accountRoute, usersRoute]),
+  shellRoute.addChildren([
+    homeRoute,
+    accountRoute,
+    usersRoute,
+    studentsRoute,
+    studentRoute,
+    settingsRoute,
+  ]),
 ]);
 
 export const router = createRouter({ routeTree, defaultPreload: 'intent' });

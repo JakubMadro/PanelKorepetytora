@@ -1,10 +1,6 @@
 import { app } from '@azure/functions';
-import { adminRoutes } from './functions/admin';
-import { authRoutes } from './functions/auth';
-import { healthRoutes } from './functions/health';
 import { handleRequest } from './http/route';
-
-export const allRoutes = [...healthRoutes, ...authRoutes, ...adminRoutes];
+import { allRoutes } from './routes';
 
 for (const opts of allRoutes) {
   app.http(opts.name, {

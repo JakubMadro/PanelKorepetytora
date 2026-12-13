@@ -1,0 +1,13 @@
+import { adminRoutes } from './functions/admin';
+import { authRoutes } from './functions/auth';
+import { healthRoutes } from './functions/health';
+import { studentRoutes } from './functions/students';
+import type { RouteOptions } from './http/route';
+
+/** Wszystkie trasy API (rejestrowane w src/index.ts i w lokalnym serwerze deweloperskim). */
+export const allRoutes: RouteOptions[] = [
+  ...healthRoutes,
+  ...authRoutes,
+  ...adminRoutes,
+  ...studentRoutes,
+];
