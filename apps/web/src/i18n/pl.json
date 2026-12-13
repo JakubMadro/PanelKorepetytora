@@ -85,7 +85,13 @@
     "enable": "Odblokuj",
     "cancel": "Anuluj",
     "save": "Zapisz",
-    "actions": "Akcje"
+    "actions": "Akcje",
+    "delete": "Usuń konto",
+    "deleted": "Konto {{login}} zostało usunięte razem z danymi.",
+    "deleteOwnerInfo": "Konto korepetytora zostanie usunięte na zawsze razem ze wszystkimi jego danymi: uczniami, zajęciami, płatnościami i adresem kalendarza. Tego nie da się cofnąć. Jeśli dane mogą się jeszcze przydać, poproś korepetytora o pobranie kopii w Ustawieniach.",
+    "deleteInfo": "Konto zostanie usunięte na zawsze. Tego nie da się cofnąć.",
+    "deleteConfirm": "Wpisz login {{login}}, żeby potwierdzić",
+    "deleteSubmit": "Usuń konto na zawsze"
   },
   "errors": {
     "generic": "Coś poszło nie tak. Spróbuj ponownie.",
@@ -201,7 +207,9 @@
     "count_one": "{{count}} uczeń",
     "count_few": "{{count}} uczniów",
     "count_many": "{{count}} uczniów",
-    "count_other": "{{count}} ucznia"
+    "count_other": "{{count}} ucznia",
+    "demoHint": "Chcesz najpierw zobaczyć, jak to działa?",
+    "demoLink": "Wczytaj dane demo w Ustawieniach"
   },
   "settings": {
     "title": "Ustawienia",
@@ -581,5 +589,69 @@
     "step3": "Zajęcia pojawią się w aplikacji Kalendarz jako osobny kalendarz „Korepetycje”.",
     "manual": "Ręcznie: Ustawienia → Aplikacje → Kalendarz (w starszych iOS: Ustawienia → Kalendarz) → Konta kalendarzy → Dodaj konto → Inne → Dodaj subskrybowany kalendarz, a potem wklej adres.",
     "refresh": "Jak często telefon pobiera zmiany, decyduje iOS (zwykle co godzinę lub rzadziej). Świeżo dodane zajęcia mogą pojawić się z opóźnieniem. W ustawieniach konta kalendarza możesz wybrać „Pobieraj nowe dane” częściej."
+  },
+  "dataExport": {
+    "title": "Dane",
+    "backup": "Kopia danych",
+    "backupInfo": "Pełna kopia (JSON) zawiera wszystkich uczniów, zajęcia, należności, płatności i zwroty. Zachowaj ją co jakiś czas albo przed większymi zmianami.",
+    "json": "Pobierz pełną kopię (JSON)",
+    "preparing": "Przygotowuję…",
+    "csvInfo": "Pliki CSV otworzysz w Excelu lub Arkuszach Google (średnik jako separator, kwoty w złotych).",
+    "csv": {
+      "students": "Uczniowie",
+      "lessons": "Zajęcia",
+      "payments": "Płatności",
+      "charges": "Należności"
+    },
+    "columns": {
+      "firstName": "Imię",
+      "lastName": "Nazwisko",
+      "phone": "Telefon",
+      "email": "E-mail",
+      "rates": "Przedmioty i stawki",
+      "startDate": "Od kiedy",
+      "status": "Status",
+      "notes": "Notatki",
+      "date": "Data",
+      "from": "Od",
+      "to": "Do",
+      "student": "Uczeń",
+      "subject": "Przedmiot",
+      "minutes": "Czas (min)",
+      "priceZl": "Cena (zł)",
+      "statusNote": "Uwagi do statusu",
+      "receivedOn": "Data wpłaty",
+      "amountZl": "Kwota (zł)",
+      "method": "Metoda",
+      "allocatedZl": "Rozliczono (zł)",
+      "prepaidZl": "Przedpłata (zł)",
+      "refundedZl": "Zwrócono (zł)",
+      "note": "Notatka",
+      "voidedAt": "Unieważniono",
+      "accrualDate": "Data",
+      "source": "Za co",
+      "paidZl": "Zapłacono (zł)"
+    }
+  },
+  "demo": {
+    "title": "Dane demonstracyjne",
+    "info": "Przykładowi uczniowie, zajęcia z ostatnich tygodni, płatności, przedpłata i zaległość. Dobre, żeby obejrzeć aplikację przed wpisaniem prawdziwych danych. Usunięcie danych demo nie rusza niczego, co dodasz sam.",
+    "load": "Wczytaj dane demo",
+    "loading": "Wczytuję…",
+    "loaded": "Dane demo są wczytane. Zajrzyj na Pulpit, do Kalendarza i Finansów.",
+    "remove": "Usuń dane demo",
+    "removed": "Dane demo zostały usunięte.",
+    "confirmRemove": "Usunę przykładowych uczniów razem z ich zajęciami i płatnościami, także tymi, które dodałeś im później. Twoi uczniowie zostaną.",
+    "notEmpty": "Dane demo można wczytać tylko do pustego konta, żeby nie pomieszały się z prawdziwymi."
+  },
+  "wipe": {
+    "title": "Usuń wszystkie dane",
+    "info": "Usuwa na zawsze wszystkich uczniów, przedmioty, zajęcia, należności i płatności oraz wyłącza kalendarz na iPhonie. Konto i hasło zostają, więc możesz zacząć od nowa. Wcześniej pobierz pełną kopię.",
+    "open": "Usuń wszystkie dane…",
+    "typeToConfirm": "Wpisz {{word}}, żeby potwierdzić",
+    "password": "Twoje hasło",
+    "submit": "Usuń wszystko na zawsze",
+    "deleting": "Usuwam…",
+    "done": "Wszystkie dane zostały usunięte."
   }
 }

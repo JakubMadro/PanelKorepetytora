@@ -51,6 +51,9 @@ export class MemoryAuthStore implements AuthStore {
   async putSession(session: SessionRecord) {
     this.put(session);
   }
+  async deleteUser(login: string) {
+    this.docs.delete(userPk(login));
+  }
   async deleteSession(tokenHash: string) {
     this.docs.delete(sessionPk(tokenHash));
   }

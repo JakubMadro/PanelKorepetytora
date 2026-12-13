@@ -10,17 +10,17 @@ Dokumentacja projektu:
 
 ## Stan prac (Etap 3)
 
-| Moduł                                              | Stan          |
-| -------------------------------------------------- | ------------- |
-| Fundament (monorepo, CI, domena: pieniądze i czas) | gotowy        |
-| Logowanie, sesje, konta (administrator)            | gotowy        |
-| Uczniowie, przedmioty i stawki                     | gotowy        |
-| Kalendarz i zajęcia cykliczne                      | gotowy        |
-| Należności, płatności, przedpłaty i zwroty         | gotowy        |
-| Pulpit                                             | gotowy        |
-| Raporty i eksport CSV                              | gotowy        |
-| Kalendarz dla iPhone'a (subskrypcja .ics)          | gotowy        |
-| Eksport danych, dane demonstracyjne, usuwanie      | w kolejnym PR |
+| Moduł                                              | Stan   |
+| -------------------------------------------------- | ------ |
+| Fundament (monorepo, CI, domena: pieniądze i czas) | gotowy |
+| Logowanie, sesje, konta (administrator)            | gotowy |
+| Uczniowie, przedmioty i stawki                     | gotowy |
+| Kalendarz i zajęcia cykliczne                      | gotowy |
+| Należności, płatności, przedpłaty i zwroty         | gotowy |
+| Pulpit                                             | gotowy |
+| Raporty i eksport CSV                              | gotowy |
+| Kalendarz dla iPhone'a (subskrypcja .ics)          | gotowy |
+| Eksport danych, dane demonstracyjne, usuwanie      | gotowy |
 
 ## Struktura
 
@@ -79,6 +79,7 @@ CI (GitHub Actions) uruchamia to wszystko przy każdym pull requeście, razem z 
 - Hasła: Argon2id. Sesja: losowy token w ciasteczku `__Host-session` (HttpOnly, Secure, SameSite=Strict), w bazie tylko jego hash; wygasa po 30 dniach bez korzystania (maks. 90 dni).
 - Blokada konta po 5 nieudanych próbach (15 min), limit prób z jednego adresu IP.
 - Kalendarz dla iPhone'a: jedyny publiczny adres z danymi (`/api/calendar/<token>.ics`), tylko do odczytu. Token to 32 losowe bajty, w bazie tylko jego hash; nowy adres lub wyłączenie unieważnia stary od razu, wyłączone konto nie udostępnia kalendarza. Domyślnie imię i inicjał nazwiska, bez notatek. Limit błędnych prób z jednego adresu IP.
+- Dane (Ustawienia): pełna kopia JSON i pliki CSV; dane demo tylko do pustego konta (flaga `demo: true`, usuwane razem ze wszystkim, co należy do uczniów demo); usunięcie wszystkich danych wymaga wpisania słowa USUŃ i hasła. Administrator może trwale usunąć wyłączone konto razem z danymi (RODO), ale nie ma do tych danych wglądu.
 - Ochrona CSRF (sprawdzanie `Origin`, tylko JSON), nagłówki bezpieczeństwa i CSP w `apps/web/public/staticwebapp.config.json`.
 
 ## Wdrożenie na Azure

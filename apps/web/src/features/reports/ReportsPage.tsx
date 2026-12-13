@@ -15,7 +15,8 @@ import { useStudents, useSubjects } from '@/features/students/api';
 import { SubjectChip } from '@/features/students/SubjectChip';
 import { cn } from '@/lib/cn';
 import { useReport } from './api';
-import { download, reportCsv } from './csv';
+import { download } from '@/lib/download';
+import { reportCsv } from './csv';
 
 export const REPORT_MEASURES = ['naliczony', 'wplywy'] as const;
 const toMeasure = (m: (typeof REPORT_MEASURES)[number]): Measure =>

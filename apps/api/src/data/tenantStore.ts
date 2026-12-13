@@ -34,6 +34,8 @@ export const MAX_BATCH_OPS = 100;
 export interface TenantStore {
   get<T extends TenantDoc>(tenantId: string, type: T['type'], id: string): Promise<T | null>;
   list<T extends TenantDoc>(tenantId: string, type: T['type'], where?: Where[]): Promise<T[]>;
+  /** Wszystkie dokumenty najemcy (eksport, dane demo, usuwanie konta). */
+  listAll(tenantId: string): Promise<TenantDoc[]>;
   /** Transakcja: rzuca ConflictError, gdy którykolwiek dokument zmienił się w międzyczasie. */
   batch(tenantId: string, ops: BatchOp[]): Promise<void>;
   create<T extends TenantDoc>(doc: T): Promise<T>;
@@ -75,6 +77,13 @@ export class CosmosTenantStore implements TenantStore {
         { query: `SELECT * FROM c WHERE ${clauses.join(' AND ')}`, parameters },
         { partitionKey: tenantId },
       )
+      .fetchAll();
+    return resources;
+  }
+
+  async listAll(tenantId: string) {
+    const { resources } = await this.container.items
+      .query<TenantDoc>({ query: 'SELECT * FROM c' }, { partitionKey: tenantId })
       .fetchAll();
     return resources;
   }

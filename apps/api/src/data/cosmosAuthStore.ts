@@ -91,6 +91,10 @@ export class CosmosAuthStore implements AuthStore {
     await this.container.items.upsert(session);
   }
 
+  deleteUser(login: string) {
+    return deleteIfExists(this.container, userPk(login));
+  }
+
   deleteSession(tokenHash: string) {
     return deleteIfExists(this.container, sessionPk(tokenHash));
   }
