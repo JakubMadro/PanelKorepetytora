@@ -47,11 +47,12 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
-      command: `pnpm --filter @panel/web exec vite --port ${WEB_PORT} --strictPort --bypass-lock`,
+      // build produkcyjny z nagłówkami jak na Azure (CSP), żeby testy łapały też ich naruszenia
+      command: `pnpm --filter @panel/web exec sh -c "vite build && vite preview --port ${WEB_PORT} --strictPort"`,
       url: BASE_URL,
       env: { API_PROXY_TARGET: `http://localhost:${API_PORT}` },
       reuseExistingServer: false,
-      timeout: 60_000,
+      timeout: 120_000,
     },
   ],
 });

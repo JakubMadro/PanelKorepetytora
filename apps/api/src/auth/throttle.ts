@@ -6,6 +6,8 @@ export const LOCK_MINUTES = 15;
 /** Limit nieudanych prób z jednego adresu IP w oknie czasowym. */
 export const MAX_FAILED_PER_IP = 20;
 export const IP_WINDOW_MINUTES = 15;
+/** Limit błędnych haseł przy potwierdzaniu w zalogowanej sesji (zmiana hasła, usunięcie danych). */
+export const MAX_FAILED_CONFIRMS = 5;
 
 /** `scope` rozdziela liczniki (np. logowanie i kalendarz), żeby jeden nie blokował drugiego. */
 export async function isIpBlocked(
@@ -13,11 +15,17 @@ export async function isIpBlocked(
   ip: string,
   now: Date,
   scope = 'ip',
+  max = MAX_FAILED_PER_IP,
 ): Promise<boolean> {
-  const record = await store.getThrottle(`${scope}:${ip}`);
-  if (!record) return false;
+  return (await failuresInWindow(store, `${scope}:${ip}`, now)) >= max;
+}
+
+/** Liczba nieudanych prób w bieżącym oknie dla klucza (`zakres:wartość`). */
+export async function failuresInWindow(store: AuthStore, key: string, now: Date) {
+  const record = await store.getThrottle(key);
+  if (!record) return 0;
   const windowEnd = new Date(record.windowStartedAt).getTime() + IP_WINDOW_MINUTES * 60_000;
-  return windowEnd > now.getTime() && record.count >= MAX_FAILED_PER_IP;
+  return windowEnd > now.getTime() ? record.count : 0;
 }
 
 export async function registerIpFailure(

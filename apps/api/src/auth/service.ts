@@ -12,8 +12,10 @@ import { HttpError, notFound } from '../http/errors';
 import { burnVerification, checkPasswordPolicy, hashPassword, verifyPassword } from './password';
 import {
   failureDelayMs,
+  failuresInWindow,
   isIpBlocked,
   LOCK_MINUTES,
+  MAX_FAILED_CONFIRMS,
   MAX_FAILED_LOGINS,
   registerIpFailure,
 } from './throttle';
@@ -179,12 +181,27 @@ export class AuthService {
     await this.store.deleteSession(tokenHash);
   }
 
+  /**
+   * Sprawdza hasło w zalogowanej sesji. Osobny limit prób na konto, żeby przejęta sesja
+   * nie pozwalała zgadywać hasła z pominięciem blokady logowania.
+   */
+  private async checkCurrentPassword(ctx: AuthContext, password: string, field: string) {
+    const now = this.now();
+    const key = `confirm:${ctx.user.login}`;
+    const failures = await failuresInWindow(this.store, key, now);
+    if (failures >= MAX_FAILED_CONFIRMS) throw TOO_MANY();
+    if (await verifyPassword(password, ctx.user.passwordHash)) return;
+    await registerIpFailure(this.store, ctx.user.login, now, 'confirm');
+    await this.sleep(failureDelayMs(failures + 1));
+    const message =
+      field === 'currentPassword'
+        ? 'Obecne hasło jest nieprawidłowe.'
+        : 'Hasło jest nieprawidłowe.';
+    throw new HttpError('VALIDATION_ERROR', message, { [field]: message });
+  }
+
   async changePassword(ctx: AuthContext, current: string, next: string): Promise<string> {
-    if (!(await verifyPassword(current, ctx.user.passwordHash))) {
-      throw new HttpError('VALIDATION_ERROR', 'Obecne hasło jest nieprawidłowe.', {
-        currentPassword: 'Obecne hasło jest nieprawidłowe.',
-      });
-    }
+    await this.checkCurrentPassword(ctx, current, 'currentPassword');
     if (current === next) {
       throw new HttpError('VALIDATION_ERROR', 'Nowe hasło musi być inne niż obecne.', {
         newPassword: 'Nowe hasło musi być inne niż obecne.',
@@ -241,11 +258,7 @@ export class AuthService {
 
   /** Potwierdzenie hasłem przed operacją nieodwracalną (np. usunięcie wszystkich danych). */
   async confirmPassword(ctx: AuthContext, password: string): Promise<void> {
-    if (!(await verifyPassword(password, ctx.user.passwordHash))) {
-      throw new HttpError('VALIDATION_ERROR', 'Hasło jest nieprawidłowe.', {
-        password: 'Hasło jest nieprawidłowe.',
-      });
-    }
+    await this.checkCurrentPassword(ctx, password, 'password');
   }
 
   // --- Administracja kontami ---
