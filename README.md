@@ -1,1 +1,80 @@
-# PanelKorepetytora
+# Panel korepetytora
+
+Aplikacja webowa dla korepetytora: uczniowie, kalendarz zajęć, należności, płatności i przychody.
+Działa w przeglądarce (komputer i telefon), hostowana za darmo na Azure.
+
+Dokumentacja projektu:
+
+- [Etap 1: analiza i architektura](docs/ETAP1-architektura.md)
+- [Etap 2: projekt UX/UI](docs/ETAP2-ux-ui.md)
+
+## Stan prac (Etap 3)
+
+| Moduł                                                      | Stan           |
+| ---------------------------------------------------------- | -------------- |
+| Fundament (monorepo, CI, domena: pieniądze i czas)         | gotowy         |
+| Logowanie, sesje, konta (administrator)                    | gotowy         |
+| Uczniowie, kalendarz, finanse, pulpit, raporty, ustawienia | w kolejnych PR |
+
+## Struktura
+
+```
+apps/web          React + Vite + TypeScript + Tailwind (interfejs)
+apps/api          Azure Functions v4 (Node 22, TypeScript): API pod /api
+packages/domain   czysta logika domenowa (kwoty w groszach, czas Europe/Warsaw)
+packages/contracts schematy Zod wspólne dla API i interfejsu
+docs/             dokumentacja etapów
+```
+
+## Uruchomienie lokalne
+
+Wymagania: Node.js 22, pnpm 10 (`corepack enable`), Docker (emulator Cosmos DB).
+
+```bash
+pnpm install
+
+# 1. Emulator Cosmos DB
+docker run -d --name cosmos -p 8081:8081 \
+  mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:vnext-preview --protocol http
+
+# 2. Konfiguracja API (domyślne wartości pasują do emulatora)
+cp apps/api/local.settings.example.json apps/api/local.settings.json
+
+# 3. Baza i pierwsze konto administratora (hasło tymczasowe zostaniesz poproszony wpisać)
+pnpm --filter @panel/api db:init
+pnpm --filter @panel/api create-admin -- --login kuba --name "Kuba"
+
+# 4. API (port 7071) i interfejs (port 5173), w dwóch terminalach
+pnpm --filter @panel/api dev
+pnpm --filter @panel/web dev
+```
+
+Otwórz http://localhost:5173, zaloguj się i ustaw własne hasło. Korepetytora dodajesz w zakładce
+„Użytkownicy” (albo `pnpm --filter @panel/api create-user -- --login marek --name "Marek" --role owner`).
+
+`pnpm --filter @panel/api dev` uruchamia lekki serwer deweloperski z tym samym kodem tras co produkcja.
+Alternatywnie można użyć Azure Functions Core Tools (`pnpm --filter @panel/api build && cd apps/api && func start`).
+
+## Testy i jakość
+
+```bash
+pnpm lint && pnpm format:check
+pnpm typecheck
+pnpm test                                        # jednostkowe
+COSMOS_TEST_ENDPOINT=http://localhost:8081 pnpm test   # + integracyjne z emulatorem
+pnpm build
+```
+
+CI (GitHub Actions) uruchamia to wszystko przy każdym pull requeście, razem z emulatorem Cosmos DB.
+
+## Bezpieczeństwo (skrót)
+
+- Logowanie loginem i hasłem; konta zakłada administrator, brak publicznej rejestracji.
+- Hasła: Argon2id. Sesja: losowy token w ciasteczku `__Host-session` (HttpOnly, Secure, SameSite=Strict), w bazie tylko jego hash; wygasa po 30 dniach bez korzystania (maks. 90 dni).
+- Blokada konta po 5 nieudanych próbach (15 min), limit prób z jednego adresu IP.
+- Ochrona CSRF (sprawdzanie `Origin`, tylko JSON), nagłówki bezpieczeństwa i CSP w `apps/web/public/staticwebapp.config.json`.
+
+## Wdrożenie na Azure
+
+Instrukcja wdrożenia (Static Web Apps Free + Cosmos DB Free Tier, GitHub Actions) powstanie w Etapie 5.
+Nie twórz żadnych zasobów Azure poza opisanymi w dokumentacji: wszystkie mają darmowe limity.

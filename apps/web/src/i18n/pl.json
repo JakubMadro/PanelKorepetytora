@@ -1,0 +1,80 @@
+{
+  "app": { "name": "Panel korepetytora" },
+  "nav": {
+    "main": "Główna nawigacja",
+    "account": "Konto",
+    "users": "Użytkownicy",
+    "themeDark": "Motyw ciemny",
+    "themeLight": "Motyw jasny",
+    "logout": "Wyloguj"
+  },
+  "login": {
+    "title": "Zaloguj się",
+    "subtitle": "Panel korepetytora",
+    "login": "Login",
+    "password": "Hasło",
+    "submit": "Zaloguj",
+    "submitting": "Logowanie…",
+    "forgot": "Nie pamiętasz hasła? Poproś administratora o reset."
+  },
+  "changePassword": {
+    "title": "Ustaw nowe hasło",
+    "forcedInfo": "To pierwsze logowanie albo hasło zostało zresetowane. Ustaw własne hasło, aby kontynuować.",
+    "current": "Obecne hasło",
+    "new": "Nowe hasło",
+    "repeat": "Powtórz nowe hasło",
+    "hint": "Co najmniej 12 znaków. Najlepiej kilka słów, które łatwo zapamiętać.",
+    "mismatch": "Hasła nie są takie same.",
+    "submit": "Zapisz hasło",
+    "saved": "Hasło zostało zmienione. Inne urządzenia zostały wylogowane."
+  },
+  "account": {
+    "title": "Konto",
+    "profile": "Profil",
+    "login": "Login",
+    "role": "Rola",
+    "roles": { "admin": "Administrator", "owner": "Korepetytor" },
+    "password": "Hasło",
+    "sessions": "Aktywne sesje",
+    "sessionsInfo": "Urządzenia, na których jesteś zalogowany. Sesja wygasa po 30 dniach bez korzystania.",
+    "thisDevice": "To urządzenie",
+    "lastSeen": "Ostatnio aktywna",
+    "unknownDevice": "Nieznane urządzenie",
+    "revokeOthers": "Wyloguj inne urządzenia",
+    "revoked_one": "Wylogowano {{count}} urządzenie.",
+    "revoked_few": "Wylogowano {{count}} urządzenia.",
+    "revoked_many": "Wylogowano {{count}} urządzeń.",
+    "revoked_other": "Wylogowano {{count}} urządzenia.",
+    "noOtherSessions": "Brak innych aktywnych sesji."
+  },
+  "users": {
+    "title": "Użytkownicy",
+    "info": "Konta zakładasz tylko Ty. Korepetytor dostaje własny, oddzielny zbiór danych; administrator nie widzi danych uczniów.",
+    "add": "Dodaj konto",
+    "login": "Login",
+    "displayName": "Nazwa wyświetlana",
+    "role": "Rola",
+    "status": "Status",
+    "lastLogin": "Ostatnie logowanie",
+    "never": "nigdy",
+    "statuses": { "active": "Aktywne", "disabled": "Zablokowane" },
+    "mustChange": "czeka na zmianę hasła",
+    "tempPassword": "Hasło tymczasowe",
+    "tempPasswordHint": "Przekaż je osobiście. Przy pierwszym logowaniu trzeba je zmienić.",
+    "generate": "Wygeneruj",
+    "create": "Utwórz konto",
+    "created": "Konto {{login}} zostało utworzone.",
+    "resetPassword": "Resetuj hasło",
+    "resetDone": "Hasło konta {{login}} zostało zresetowane. Wszystkie jego sesje zostały zakończone.",
+    "disable": "Zablokuj",
+    "enable": "Odblokuj",
+    "cancel": "Anuluj",
+    "save": "Zapisz",
+    "actions": "Akcje"
+  },
+  "errors": {
+    "generic": "Coś poszło nie tak. Spróbuj ponownie.",
+    "required": "To pole jest wymagane."
+  },
+  "common": { "loading": "Ładowanie…", "close": "Zamknij" }
+}

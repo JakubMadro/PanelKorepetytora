@@ -1,0 +1,32 @@
+{
+  "name": "@panel/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "func start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:init": "tsx scripts/init-db.ts",
+    "create-admin": "tsx scripts/create-user.ts --role admin",
+    "create-user": "tsx scripts/create-user.ts",
+    "dev": "tsx watch scripts/dev-server.ts"
+  },
+  "dependencies": {
+    "@azure/cosmos": "^4.10.3",
+    "@azure/functions": "^4.17.1",
+    "@panel/contracts": "workspace:*",
+    "@panel/domain": "workspace:*",
+    "hash-wasm": "^4.13.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
