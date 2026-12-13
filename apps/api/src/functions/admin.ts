@@ -13,7 +13,7 @@ import { getAuthService, getTenantDataService } from '../services';
 export const adminRoutes: RouteOptions[] = [
   {
     name: 'admin-users-list',
-    route: 'admin/users',
+    route: 'accounts',
     methods: ['GET'],
     access: 'admin',
     handler: async () => {
@@ -23,7 +23,7 @@ export const adminRoutes: RouteOptions[] = [
   },
   {
     name: 'admin-users-create',
-    route: 'admin/users',
+    route: 'accounts',
     methods: ['POST'],
     access: 'admin',
     handler: async ({ req }) => {
@@ -34,7 +34,7 @@ export const adminRoutes: RouteOptions[] = [
   },
   {
     name: 'admin-users-reset-password',
-    route: 'admin/users/{login}/reset-password',
+    route: 'accounts/{login}/reset-password',
     methods: ['POST'],
     access: 'admin',
     handler: async ({ req }) => {
@@ -46,7 +46,7 @@ export const adminRoutes: RouteOptions[] = [
   },
   {
     name: 'admin-users-status',
-    route: 'admin/users/{login}/status',
+    route: 'accounts/{login}/status',
     methods: ['POST'],
     access: 'admin',
     handler: async ({ req, auth }) => {
@@ -59,7 +59,7 @@ export const adminRoutes: RouteOptions[] = [
   {
     // Trwałe usunięcie konta wraz ze wszystkimi danymi korepetytora (RODO).
     name: 'admin-users-delete',
-    route: 'admin/users/{login}/delete',
+    route: 'accounts/{login}/delete',
     methods: ['POST'],
     access: 'admin',
     handler: async ({ req, auth }) => {

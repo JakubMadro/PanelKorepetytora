@@ -61,7 +61,7 @@ test.describe('konta i logowanie', () => {
     const op = await owner.newPage();
     await op.goto('/uzytkownicy');
     await expect(op).not.toHaveURL(/\/uzytkownicy/);
-    const res = await op.request.get('/api/admin/users');
+    const res = await op.request.get('/api/accounts');
     expect(res.status()).toBe(403);
     await owner.close();
 
