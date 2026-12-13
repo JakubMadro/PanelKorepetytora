@@ -17,7 +17,8 @@ Dokumentacja projektu:
 | Uczniowie, przedmioty i stawki                     | gotowy         |
 | Kalendarz i zajęcia cykliczne                      | gotowy         |
 | Należności, płatności, przedpłaty i zwroty         | gotowy         |
-| Pulpit, raporty, reszta ustawień                   | w kolejnych PR |
+| Pulpit                                             | gotowy         |
+| Raporty, reszta ustawień                           | w kolejnych PR |
 
 ## Struktura
 

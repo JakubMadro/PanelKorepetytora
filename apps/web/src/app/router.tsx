@@ -12,6 +12,8 @@ import { UsersPage } from '@/features/admin/UsersPage';
 import { useMe } from '@/features/auth/api';
 import { ForcedPasswordChangePage } from '@/features/auth/ForcedPasswordChangePage';
 import { LoginPage } from '@/features/auth/LoginPage';
+import { DashboardPage } from '@/features/dashboard/DashboardPage';
+import { PERIODS } from '@/features/dashboard/period';
 import { CALENDAR_VIEWS } from '@/features/calendar/views';
 import { FINANCE_TABS, FinancePage } from '@/features/finance/FinancePage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
@@ -35,20 +37,22 @@ const changePasswordRoute = createRoute({
 
 const shellRoute = createRoute({ getParentRoute: () => rootRoute, id: 'app', component: AppShell });
 
-function HomeRedirect() {
+/** Strona startowa: administrator trafia do kont, korepetytor na pulpit. */
+function Home() {
   const me = useMe();
-  // Pulpit korepetytora pojawi się w module „Pulpit”; do tego czasu kalendarz.
-  return me.data?.role === 'admin' ? (
-    <Navigate to="/uzytkownicy" replace />
-  ) : (
-    <Navigate to="/kalendarz" replace />
-  );
+  return me.data?.role === 'admin' ? <Navigate to="/uzytkownicy" replace /> : <DashboardPage />;
 }
 
+const homeSearchSchema = z.object({
+  okres: z.enum(PERIODS).optional().catch(undefined),
+  od: z.iso.date().optional().catch(undefined),
+  do: z.iso.date().optional().catch(undefined),
+});
 const homeRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: '/',
-  component: HomeRedirect,
+  validateSearch: homeSearchSchema,
+  component: Home,
 });
 const accountRoute = createRoute({
   getParentRoute: () => shellRoute,

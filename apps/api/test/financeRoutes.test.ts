@@ -190,4 +190,19 @@ describe('trasy finansów', () => {
     const csrf = await call('payments-create', { cookie: marek, origin: null, body: payment() });
     expect(csrf.status).toBe(403);
   });
+
+  it('pulpit: dane dla korepetytora, odmowa dla administratora, walidacja okresu', async () => {
+    const q = {
+      from: '2026-12-01',
+      to: '2026-12-31',
+      prevFrom: '2026-11-01',
+      prevTo: '2026-11-30',
+    };
+    const ok = await call('dashboard', { cookie: marek, query: q });
+    expect(ok.status).toBe(200);
+    expect(body(ok)).toMatchObject({ activeStudents: 1, unmarkedCount: 0, year: 2026 });
+    expect((await call('dashboard', { cookie: kuba, query: q })).status).toBe(403);
+    const bad = await call('dashboard', { cookie: marek, query: { ...q, to: '2026-11-01' } });
+    expect(bad.status).toBe(400);
+  });
 });

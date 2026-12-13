@@ -12,7 +12,8 @@
     "students": "Uczniowie",
     "settings": "Ustawienia",
     "calendar": "Kalendarz",
-    "finance": "Finanse"
+    "finance": "Finanse",
+    "dashboard": "Pulpit"
   },
   "login": {
     "title": "Zaloguj się",
@@ -451,5 +452,53 @@
     "seeInFinance": "Zobacz w finansach",
     "lessonCharge": "Należność",
     "chargeReleaseInfo": "Zmiana statusu unieważni należność za te zajęcia, a wpłacone {{amount}} wróci do przedpłaty ucznia (i od razu pokryje inne zaległości, jeśli są)."
+  },
+  "dashboard": {
+    "hello": "Dzień dobry, {{name}}",
+    "period": "Okres",
+    "periods": {
+      "miesiac": "Ten miesiąc",
+      "poprzedni": "Poprzedni",
+      "kwartal": "Kwartał",
+      "rok": "Rok",
+      "wlasny": "Własny…"
+    },
+    "from": "Od",
+    "to": "Do",
+    "accrued": "Naliczone",
+    "received": "Wpływy",
+    "receivedHint": "Wpłaty w okresie, także przedpłaty",
+    "prevPct": "{{pct}}% wobec poprzedniego okresu ({{amount}})",
+    "prevValue": "Poprzedni okres: {{amount}}",
+    "forecast": "Prognoza",
+    "forecastHint": "Zaplanowane do {{date}}, to jeszcze nie przychód",
+    "completed": "Przeprowadzone",
+    "hours": "Godziny",
+    "planned": "Zaplanowane",
+    "cancelled": "Odwołane i niezrealizowane",
+    "billableCount_one": "{{count}} płatne",
+    "billableCount_few": "{{count}} płatne",
+    "billableCount_many": "{{count}} płatnych",
+    "billableCount_other": "{{count}} płatnych",
+    "activeStudents": "Aktywni uczniowie",
+    "chartTitle": "Naliczone i wpływy w {{year}}",
+    "chartLabel": "Wykres słupkowy: naliczone i wpływy w kolejnych miesiącach",
+    "showTable": "Pokaż tabelę",
+    "showChart": "Pokaż wykres",
+    "month": "Miesiąc",
+    "upcoming": "Najbliższe zajęcia",
+    "noUpcoming": "Brak zaplanowanych zajęć w najbliższych 4 tygodniach.",
+    "debtors": "Kto zalega",
+    "recentPayments": "Ostatnie płatności",
+    "noPayments": "Nie ma jeszcze płatności.",
+    "allPayments": "Wszystkie płatności",
+    "unmarkedTitle_one": "Jedne zajęcia z przeszłości nie mają statusu",
+    "unmarkedTitle_few": "{{count}} zajęcia z przeszłości nie mają statusu",
+    "unmarkedTitle_many": "{{count}} zajęć z przeszłości nie ma statusu",
+    "unmarkedTitle_other": "{{count}} zajęcia z przeszłości nie mają statusu",
+    "unmarkedInfo": "Dopóki zajęcia są „Zaplanowane”, nie liczą się do przychodu ani należności.",
+    "unmarkedMore": "I {{count}} starszych. Oznacz najpierw te powyżej.",
+    "otherStatus": "Inny status",
+    "markedDone": "Oznaczono zajęcia: {{name}}."
   }
 }

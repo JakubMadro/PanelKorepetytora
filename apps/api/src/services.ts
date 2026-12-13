@@ -3,6 +3,7 @@ import { CosmosAuthStore } from './data/cosmosAuthStore';
 import { getContainer } from './data/cosmos';
 import { CosmosTenantStore, type TenantStore } from './data/tenantStore';
 import { CalendarService } from './calendar/service';
+import { DashboardService } from './dashboard/service';
 import { FinanceService } from './finance/service';
 import { StudentsService } from './students/service';
 
@@ -11,6 +12,7 @@ let tenantStore: TenantStore | undefined;
 let studentsService: StudentsService | undefined;
 let calendarService: CalendarService | undefined;
 let financeService: FinanceService | undefined;
+let dashboardService: DashboardService | undefined;
 
 export function getAuthService(): AuthService {
   authService ??= new AuthService({ store: new CosmosAuthStore(getContainer('auth')) });
@@ -42,6 +44,13 @@ function wire(store: TenantStore, now?: () => Date) {
   };
   calendarService = calendar;
   financeService = finance;
+  dashboardService = new DashboardService({
+    store,
+    students: studentsService,
+    calendar,
+    finance,
+    ...(now ? { now } : {}),
+  });
 }
 
 export function getStudentsService(): StudentsService {
@@ -57,6 +66,11 @@ export function getCalendarService(): CalendarService {
 export function getFinanceService(): FinanceService {
   if (!financeService) wire(getTenantStore());
   return financeService!;
+}
+
+export function getDashboardService(): DashboardService {
+  if (!dashboardService) wire(getTenantStore());
+  return dashboardService!;
 }
 
 /** Tylko dla testów: podmiana serwisów (np. na magazyny w pamięci). */
