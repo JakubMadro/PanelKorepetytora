@@ -1,4 +1,5 @@
 import type { PublicUser } from '@panel/contracts';
+import { freshImport } from '@/lib/freshImport';
 import {
   createRootRoute,
   createRoute,
@@ -98,7 +99,7 @@ const calendarSearchSchema = z.object({
 });
 // Kalendarz (FullCalendar) ładowany dopiero przy wejściu, żeby logowanie było szybkie.
 // React.lazy zamiast lazyRouteComponent: ten drugi w React 19 wywołuje ostrzeżenie o use().
-const loadCalendar = () => import('@/features/calendar/CalendarPage');
+const loadCalendar = () => freshImport(() => import('@/features/calendar/CalendarPage'));
 const CalendarPage = lazy(() => loadCalendar().then((m) => ({ default: m.CalendarPage })));
 const calendarRoute = createRoute({
   getParentRoute: () => shellRoute,
