@@ -9,7 +9,7 @@ export default defineConfig({
   server: {
     port: 5173,
     // Lokalnie API działa na :7071 (Functions lub serwer deweloperski); ten sam origin co w produkcji.
-    proxy: { '/api': 'http://localhost:7071' },
+    proxy: { '/api': process.env.API_PROXY_TARGET ?? 'http://localhost:7071' },
   },
   build: { sourcemap: false },
   test: { environment: 'jsdom', setupFiles: ['./test/setup.ts'] },

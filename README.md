@@ -69,9 +69,12 @@ pnpm typecheck
 pnpm test                                        # jednostkowe
 COSMOS_TEST_ENDPOINT=http://localhost:8081 pnpm test   # + integracyjne z emulatorem
 pnpm build
+pnpm e2e                                         # end-to-end: przeglądarka + API + emulator
 ```
 
-CI (GitHub Actions) uruchamia to wszystko przy każdym pull requeście, razem z emulatorem Cosmos DB.
+Testy end-to-end (`e2e/`, Playwright) same uruchamiają API (port 7072) i aplikację (5174) na osobnej bazie `e2e`, zakładają konta skryptem `create-user` i przechodzą główne scenariusze: konta i logowanie, od ucznia do płatności i kalendarza na iPhone'a, dane demo i usuwanie, widok na telefonie. Przed pierwszym uruchomieniem: `pnpm --filter @panel/e2e exec playwright install chromium`.
+
+CI (GitHub Actions) uruchamia to wszystko przy każdym pull requeście, razem z emulatorem Cosmos DB. Gdy testy end-to-end nie przejdą, raport z nich jest do pobrania jako artefakt `playwright-report`.
 
 ## Bezpieczeństwo (skrót)
 

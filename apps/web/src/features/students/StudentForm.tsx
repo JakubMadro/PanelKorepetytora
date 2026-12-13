@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { Student, StudentInput, Subject } from '@panel/contracts';
 import { formatPLN, lessonPrice, parsePLN } from '@panel/domain';
 import { Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useFieldArray, useForm, useWatch, type Control } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Alert } from '@/components/ui/alert';
@@ -53,14 +53,20 @@ export function StudentForm({
     }
   });
 
-  const addSubjectToForm = (subject: Subject) => {
+  // Nowy przedmiot wybieramy dopiero, gdy jego opcja jest już na liście; inaczej pole wyboru
+  // zostaje puste (wyścig między zapisem przedmiotu a odświeżeniem listy).
+  const [pendingSubject, setPendingSubject] = useState<string | null>(null);
+  useEffect(() => {
+    if (!pendingSubject || !subjects.data?.some((x) => x.id === pendingSubject)) return;
     const emptyRow = form.getValues('subjectRates').findIndex((r) => !r.subjectId);
     if (emptyRow >= 0) {
-      form.setValue(`subjectRates.${emptyRow}.subjectId`, subject.id, { shouldValidate: true });
+      form.setValue(`subjectRates.${emptyRow}.subjectId`, pendingSubject, { shouldValidate: true });
     } else {
-      rates.append({ subjectId: subject.id, hourlyRateGr: '', defaultLessonMinutes: '60' });
+      rates.append({ subjectId: pendingSubject, hourlyRateGr: '', defaultLessonMinutes: '60' });
     }
-  };
+    setPendingSubject(null);
+  }, [pendingSubject, subjects.data, form, rates]);
+  const addSubjectToForm = (subject: Subject) => setPendingSubject(subject.id);
 
   const ratesError = e.subjectRates?.message ?? e.subjectRates?.root?.message;
   const saving = create.isPending || update.isPending;
