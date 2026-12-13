@@ -69,10 +69,10 @@ Na końcu w `outputs` jest `appUrl`: adres aplikacji (`https://….azurestaticap
 
 Możliwe błędy:
 - **Nazwa konta Cosmos zajęta**: dodaj `namePrefix=panelkuba` (inny prefiks, małe litery).
-- **Brak pojemności w regionie dla Free Tier**: usuń grupę (`az group delete -n rg-panel-korepetytora`)
-  i powtórz z `--location northeurope` i `location=northeurope`. Uwaga: SWA Free jest dostępne
-  tylko w kilku regionach (m.in. westeurope, centralus, eastus2); jeśli trzeba zmienić region
-  samego Cosmos, napisz do mnie.
+- **„The selected region is currently not accepting new customers”**: Azure wstrzymał region dla
+  nowych klientów. Szablon ma dwa parametry: `location` (baza Cosmos DB) i `swaLocation` (aplikacja;
+  SWA działa tylko w westeurope, eastus2, centralus, westus2, eastasia). Dozwolone regiony subskrypcji
+  pokazuje `az policy assignment list -o json --query "[].{nazwa:displayName, parametry:parameters}"`.
 - **Budżet nieobsługiwany przez typ subskrypcji**: powtórz z `createBudget=false` i ustaw budżet
   w portalu (Cost Management → Budżety).
 
