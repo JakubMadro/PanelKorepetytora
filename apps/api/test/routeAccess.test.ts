@@ -54,6 +54,12 @@ describe('dostęp do wszystkich tras', () => {
     ).toEqual(['auth-login', 'calendar-ics', 'health']);
   });
 
+  it('żadna trasa nie zaczyna się od zarezerwowanego przez Azure Functions „admin”', () => {
+    // host Functions zostawia /admin dla siebie: taka funkcja nie rejestruje się na Azure (404),
+    // choć lokalnie i w testach działa
+    expect(allRoutes.filter((r) => /^admin(\/|$)/i.test(r.route)).map((r) => r.name)).toEqual([]);
+  });
+
   it('health pokazuje tylko kształt nagłówków IP, bez samych adresów', async () => {
     const res = await call('health', {
       headers: {
