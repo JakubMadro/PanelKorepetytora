@@ -1,0 +1,90 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Tokeny z docs/ETAP2-ux-ui.md (sekcja 4). */
+:root {
+  --bg: #f7f7f8;
+  --surface: #ffffff;
+  --surface-2: #fafafa;
+  --border: #e7e7ea;
+  --fg: #18181b;
+  --muted: #71717a;
+  --muted-2: #52525b;
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-fg: #ffffff;
+  --accent-soft: #eef0ff;
+  --accent-text: #3730a3;
+  --warn-bg: #ffedd5;
+  --warn-fg: #9a3412;
+  --danger-bg: #ffe4e6;
+  --danger-fg: #9f1239;
+  --ok-bg: #ccfbf1;
+  --ok-fg: #115e59;
+}
+.dark {
+  --bg: #0b0b0f;
+  --surface: #16161c;
+  --surface-2: #1c1c23;
+  --border: #26262e;
+  --fg: #f4f4f5;
+  --muted: #a1a1aa;
+  --muted-2: #d4d4d8;
+  --accent: #6366f1;
+  --accent-hover: #818cf8;
+  --accent-fg: #ffffff;
+  --accent-soft: #1e1b4b;
+  --accent-text: #c7d2fe;
+  --warn-bg: #2a1a0e;
+  --warn-fg: #fdba74;
+  --danger-bg: #2a0e16;
+  --danger-fg: #fda4af;
+  --ok-bg: #0f2a27;
+  --ok-fg: #5eead4;
+}
+
+@theme inline {
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-muted-2: var(--muted-2);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-fg: var(--warn-fg);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-fg: var(--danger-fg);
+  --color-ok-bg: var(--ok-bg);
+  --color-ok-fg: var(--ok-fg);
+}
+
+html {
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'cv11';
+}
+body {
+  margin: 0;
+}
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

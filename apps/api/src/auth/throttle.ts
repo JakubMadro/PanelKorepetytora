@@ -1,0 +1,37 @@
+import { throttlePk, type AuthStore } from '../data/authTypes';
+
+/** Po tylu nieudanych próbach konto jest blokowane czasowo. */
+export const MAX_FAILED_LOGINS = 5;
+export const LOCK_MINUTES = 15;
+/** Limit nieudanych prób z jednego adresu IP w oknie czasowym. */
+export const MAX_FAILED_PER_IP = 20;
+export const IP_WINDOW_MINUTES = 15;
+
+export async function isIpBlocked(store: AuthStore, ip: string, now: Date): Promise<boolean> {
+  const record = await store.getThrottle(`ip:${ip}`);
+  if (!record) return false;
+  const windowEnd = new Date(record.windowStartedAt).getTime() + IP_WINDOW_MINUTES * 60_000;
+  return windowEnd > now.getTime() && record.count >= MAX_FAILED_PER_IP;
+}
+
+export async function registerIpFailure(store: AuthStore, ip: string, now: Date): Promise<void> {
+  const key = `ip:${ip}`;
+  const existing = await store.getThrottle(key);
+  const windowEnd = existing
+    ? new Date(existing.windowStartedAt).getTime() + IP_WINDOW_MINUTES * 60_000
+    : 0;
+  const fresh = !existing || windowEnd <= now.getTime();
+  await store.putThrottle({
+    id: throttlePk(key),
+    pk: throttlePk(key),
+    type: 'throttle',
+    count: fresh ? 1 : existing.count + 1,
+    windowStartedAt: fresh ? now.toISOString() : existing.windowStartedAt,
+    ttl: IP_WINDOW_MINUTES * 60,
+  });
+}
+
+/** Opóźnienie odpowiedzi rośnie z liczbą nieudanych prób (spowalnia zgadywanie). */
+export function failureDelayMs(failedLogins: number): number {
+  return Math.min(250 * 2 ** Math.max(0, failedLogins - 1), 4000);
+}

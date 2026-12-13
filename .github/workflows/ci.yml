@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      cosmos:
+        image: mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:vnext-preview
+        ports:
+          - 8081:8081
+        env:
+          PROTOCOL: http
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Lint i formatowanie
+        run: pnpm lint && pnpm format:check
+      - name: Typy
+        run: pnpm typecheck
+      - name: Czekaj na emulator Cosmos DB
+        run: |
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:8081/ >/dev/null && exit 0
+            sleep 2
+          done
+          echo "Emulator Cosmos DB nie wystartował" && exit 1
+      - name: Testy (w tym integracyjne z emulatorem)
+        run: pnpm test
+        env:
+          COSMOS_TEST_ENDPOINT: http://localhost:8081
+      - name: Build
+        run: pnpm build
