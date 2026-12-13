@@ -26,6 +26,7 @@
   /* Wykresy: kolory sprawdzone walidatorem palety (daltonizm, kontrast). */
   --chart-1: #4f46e5;
   --chart-2: #00b894;
+  --chart-3: #f47230;
   --chart-grid: #ececef;
 }
 .dark {
@@ -49,6 +50,7 @@
   --ok-fg: #5eead4;
   --chart-1: #818cf8;
   --chart-2: #00a888;
+  --chart-3: #e76624;
   --chart-grid: #2a2a33;
 }
 

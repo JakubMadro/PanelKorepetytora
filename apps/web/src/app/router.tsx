@@ -16,6 +16,7 @@ import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { PERIODS } from '@/features/dashboard/period';
 import { CALENDAR_VIEWS } from '@/features/calendar/views';
 import { FINANCE_TABS, FinancePage } from '@/features/finance/FinancePage';
+import { REPORT_MEASURES, ReportsPage } from '@/features/reports/ReportsPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 import { StudentPage } from '@/features/students/StudentPage';
 import { StudentsPage } from '@/features/students/StudentsPage';
@@ -121,6 +122,17 @@ const financeRoute = createRoute({
   validateSearch: financeSearchSchema,
   component: only('owner', FinancePage),
 });
+const reportsSearchSchema = z.object({
+  rok: z.coerce.number().int().min(2000).max(2100).optional().catch(undefined),
+  miara: z.enum(REPORT_MEASURES).catch('naliczony'),
+  miesiac: z.coerce.number().int().min(1).max(12).optional().catch(undefined),
+});
+const reportsRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/raporty',
+  validateSearch: reportsSearchSchema,
+  component: only('owner', ReportsPage),
+});
 const settingsRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: '/ustawienia',
@@ -138,6 +150,7 @@ const routeTree = rootRoute.addChildren([
     studentRoute,
     calendarRoute,
     financeRoute,
+    reportsRoute,
     settingsRoute,
   ]),
 ]);

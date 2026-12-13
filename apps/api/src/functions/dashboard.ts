@@ -1,7 +1,7 @@
-import { dashboardQuerySchema } from '@panel/contracts';
+import { dashboardQuerySchema, reportQuerySchema } from '@panel/contracts';
 import { json } from '../http/respond';
 import { parseWith, type RouteOptions } from '../http/route';
-import { getDashboardService } from '../services';
+import { getDashboardService, getReportsService } from '../services';
 
 export const dashboardRoutes: RouteOptions[] = [
   {
@@ -18,6 +18,16 @@ export const dashboardRoutes: RouteOptions[] = [
         prevTo: get('prevTo'),
       });
       return json(200, await getDashboardService().get(ctx.auth!.user.tenantId!, q));
+    },
+  },
+  {
+    name: 'reports',
+    route: 'reports',
+    methods: ['GET'],
+    access: 'owner',
+    handler: async (ctx) => {
+      const q = parseWith(reportQuerySchema, { year: ctx.req.query.get('year') ?? undefined });
+      return json(200, await getReportsService().get(ctx.auth!.user.tenantId!, q.year));
     },
   },
 ];

@@ -5,6 +5,7 @@ import {
   getCalendarService,
   getDashboardService,
   getFinanceService,
+  getReportsService,
   getStudentsService,
   setTenantStoreForTests,
 } from '../src/services';
@@ -149,5 +150,57 @@ describe('pulpit', () => {
     });
     expect(d.finance.accruedGr).toBe(0);
     expect(d.monthly.every((m) => m.accruedGr === 0 && m.receivedGr === 0)).toBe(true);
+  });
+
+  it('raport: fakty roku i poprzedniego, bez zaplanowanych i unieważnionych', async () => {
+    await status(await lesson('2025-12-01'), 'completed');
+    await status(await lesson('2026-12-01', '10:00', 90), 'completed');
+    await status(await lesson('2026-12-03'), 'cancelled', true);
+    await lesson('2026-12-20');
+    const fin = getFinanceService();
+    const p = await fin.createPayment(T, {
+      studentId: ola,
+      amountGr: 70000,
+      receivedOn: '2026-12-10',
+      method: 'cash',
+      note: null,
+      allocations: null,
+    });
+    await fin.createRefund(T, {
+      studentId: ola,
+      amountGr: 1000,
+      refundedOn: '2026-12-11',
+      method: 'cash',
+      note: null,
+    });
+    const voided = await fin.createPayment(T, {
+      studentId: ola,
+      amountGr: 500,
+      receivedOn: '2026-12-11',
+      method: 'cash',
+      note: null,
+      allocations: [],
+    });
+    await fin.voidPayment(T, voided.id, voided._etag!, null);
+    const r = await getReportsService().get(T, 2026);
+    expect(r.year).toBe(2026);
+    expect(r.accrued.map((a) => [a.year, a.month, a.amountGr, a.subjectId === chem])).toEqual(
+      expect.arrayContaining([
+        [2025, 12, 20000, true],
+        [2026, 12, 30000, true],
+        [2026, 12, 10000, true],
+      ]),
+    );
+    expect(r.accrued).toHaveLength(3);
+    expect(r.cash.map((c) => c.amountGr).sort((a, b) => a - b)).toEqual([-1000, p.amountGr]);
+    expect(r.lessons.map((l) => [l.year, l.status, l.billable, l.minutes])).toEqual(
+      expect.arrayContaining([
+        [2025, 'completed', true, 60],
+        [2026, 'completed', true, 90],
+        [2026, 'cancelled', true, 60],
+      ]),
+    );
+    expect(r.lessons).toHaveLength(3);
+    expect((await getReportsService().get('tenant-2', 2026)).accrued).toEqual([]);
   });
 });

@@ -1,11 +1,14 @@
 import type { PublicUser } from '@panel/contracts';
-import { Link, Navigate, Outlet, useNavigate } from '@tanstack/react-router';
+import { Link, Navigate, Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
+import { useState } from 'react';
 import {
   CalendarDays,
   GraduationCap,
   LayoutDashboard,
   LogOut,
+  Menu,
   Moon,
+  ChartColumn,
   Settings,
   Sun,
   UserRound,
@@ -14,7 +17,9 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { SidePanel } from '@/components/ui/dialog';
 import { useLogout, useMe } from '@/features/auth/api';
+import { cn } from '@/lib/cn';
 import { useTheme } from '@/lib/theme';
 import { FullPageLoader } from './FullPageLoader';
 
@@ -34,6 +39,7 @@ function navFor(user: PublicUser, t: (k: string) => string): NavItem[] {
       { to: '/kalendarz', label: t('nav.calendar'), icon: CalendarDays },
       { to: '/uczniowie', label: t('nav.students'), icon: GraduationCap },
       { to: '/finanse', label: t('nav.finance'), icon: Wallet },
+      { to: '/raporty', label: t('nav.reports'), icon: ChartColumn },
       { to: '/ustawienia', label: t('nav.settings'), icon: Settings },
     );
   }
@@ -51,6 +57,8 @@ export function AppShell() {
   const logout = useLogout();
   const navigate = useNavigate();
   const { theme, toggle } = useTheme();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const pathname = useRouterState({ select: (st) => st.location.pathname });
 
   if (me.isPending) return <FullPageLoader />;
   if (me.isError) {
@@ -65,6 +73,9 @@ export function AppShell() {
 
   const user = me.data;
   const items = navFor(user, t);
+  // telefon: najwyżej 5 pozycji na dolnym pasku, reszta pod „Więcej” (docs/ETAP2, 3)
+  const mobile = items.length <= 5 ? items : items.slice(0, 4);
+  const more = items.length <= 5 ? [] : items.slice(4);
   const doLogout = async () => {
     await logout.mutateAsync().catch(() => undefined);
     await navigate({ to: '/logowanie' });
@@ -140,20 +151,52 @@ export function AppShell() {
       <nav
         aria-label={t('nav.main')}
         className="fixed inset-x-0 bottom-0 z-30 grid border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
-        style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+        style={{
+          gridTemplateColumns: `repeat(${mobile.length + (more.length ? 1 : 0)}, minmax(0, 1fr))`,
+        }}
       >
-        {items.map(({ to, label, icon: Icon }) => (
+        {mobile.map(({ to, label, icon: Icon }) => (
           <Link
             key={to}
             to={to}
             className="flex min-h-14 flex-col items-center justify-center gap-1 text-[11px] text-muted"
             activeProps={{ className: 'text-accent-text' }}
+            activeOptions={{ exact: to === '/' }}
           >
             <Icon size={20} aria-hidden />
             {label}
           </Link>
         ))}
+        {more.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setMoreOpen(true)}
+            className={cn(
+              'flex min-h-14 flex-col items-center justify-center gap-1 text-[11px] text-muted',
+              more.some((i) => pathname.startsWith(i.to)) && 'text-accent-text',
+            )}
+          >
+            <Menu size={20} aria-hidden />
+            {t('nav.more')}
+          </button>
+        )}
       </nav>
+      <SidePanel open={moreOpen} onOpenChange={setMoreOpen} title={t('nav.more')}>
+        <div className="flex flex-col gap-1">
+          {more.map(({ to, label, icon: Icon }) => (
+            <Link
+              key={to}
+              to={to}
+              onClick={() => setMoreOpen(false)}
+              className={linkClass}
+              activeProps={{ className: activeClass }}
+            >
+              <Icon size={18} aria-hidden />
+              {label}
+            </Link>
+          ))}
+        </div>
+      </SidePanel>
     </div>
   );
 }

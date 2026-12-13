@@ -10,15 +10,16 @@ Dokumentacja projektu:
 
 ## Stan prac (Etap 3)
 
-| Moduł                                              | Stan           |
-| -------------------------------------------------- | -------------- |
-| Fundament (monorepo, CI, domena: pieniądze i czas) | gotowy         |
-| Logowanie, sesje, konta (administrator)            | gotowy         |
-| Uczniowie, przedmioty i stawki                     | gotowy         |
-| Kalendarz i zajęcia cykliczne                      | gotowy         |
-| Należności, płatności, przedpłaty i zwroty         | gotowy         |
-| Pulpit                                             | gotowy         |
-| Raporty, reszta ustawień                           | w kolejnych PR |
+| Moduł                                              | Stan          |
+| -------------------------------------------------- | ------------- |
+| Fundament (monorepo, CI, domena: pieniądze i czas) | gotowy        |
+| Logowanie, sesje, konta (administrator)            | gotowy        |
+| Uczniowie, przedmioty i stawki                     | gotowy        |
+| Kalendarz i zajęcia cykliczne                      | gotowy        |
+| Należności, płatności, przedpłaty i zwroty         | gotowy        |
+| Pulpit                                             | gotowy        |
+| Raporty i eksport CSV                              | gotowy        |
+| Reszta ustawień (iPhone, eksport danych, demo)     | w kolejnym PR |
 
 ## Struktura
 
