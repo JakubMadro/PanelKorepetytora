@@ -11,6 +11,7 @@ export interface CallOptions {
   origin?: string | null;
   params?: Record<string, string>;
   query?: Record<string, string>;
+  headers?: Record<string, string>;
 }
 
 export function route(name: string): RouteOptions {
@@ -31,6 +32,7 @@ function request(r: RouteOptions, opts: CallOptions) {
   }
   if (opts.origin !== null) headers.origin = opts.origin ?? ORIGIN;
   if (opts.cookie) headers.cookie = opts.cookie;
+  Object.assign(headers, opts.headers);
   const path = r.route.replace(/\{(\w+)\}/g, (_m, k: string) => opts.params?.[k] ?? '');
   const qs = new URLSearchParams(opts.query ?? {}).toString();
   return new HttpRequest({

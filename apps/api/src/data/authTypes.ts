@@ -49,6 +49,19 @@ export interface ThrottleRecord {
   ttl: number;
 }
 
+/**
+ * Sekretny adres kalendarza (pk = "feed:<sha256 tokenu>"). Samego tokenu nie przechowujemy;
+ * ważny jest tylko adres wskazany w ustawieniach najemcy (unieważnianie, docs/ETAP1 7.5).
+ */
+export interface FeedRecord {
+  id: string;
+  pk: string;
+  type: 'calendarFeed';
+  login: string;
+  tenantId: string;
+  createdAt: string;
+}
+
 export interface AuthStore {
   getUser(login: string): Promise<UserRecord | null>;
   createUser(user: UserRecord): Promise<void>;
@@ -64,6 +77,10 @@ export interface AuthStore {
   getThrottle(key: string): Promise<ThrottleRecord | null>;
   putThrottle(record: ThrottleRecord): Promise<void>;
   deleteThrottle(key: string): Promise<void>;
+
+  getFeed(tokenHash: string): Promise<FeedRecord | null>;
+  putFeed(feed: FeedRecord): Promise<void>;
+  deleteFeed(tokenHash: string): Promise<void>;
 }
 
 export class ConflictError extends Error {}
@@ -72,3 +89,4 @@ export class AlreadyExistsError extends Error {}
 export const userPk = (login: string) => `user:${login}`;
 export const sessionPk = (tokenHash: string) => `session:${tokenHash}`;
 export const throttlePk = (key: string) => `throttle:${key}`;
+export const feedPk = (tokenHash: string) => `feed:${tokenHash}`;

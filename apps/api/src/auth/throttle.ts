@@ -7,15 +7,26 @@ export const LOCK_MINUTES = 15;
 export const MAX_FAILED_PER_IP = 20;
 export const IP_WINDOW_MINUTES = 15;
 
-export async function isIpBlocked(store: AuthStore, ip: string, now: Date): Promise<boolean> {
-  const record = await store.getThrottle(`ip:${ip}`);
+/** `scope` rozdziela liczniki (np. logowanie i kalendarz), żeby jeden nie blokował drugiego. */
+export async function isIpBlocked(
+  store: AuthStore,
+  ip: string,
+  now: Date,
+  scope = 'ip',
+): Promise<boolean> {
+  const record = await store.getThrottle(`${scope}:${ip}`);
   if (!record) return false;
   const windowEnd = new Date(record.windowStartedAt).getTime() + IP_WINDOW_MINUTES * 60_000;
   return windowEnd > now.getTime() && record.count >= MAX_FAILED_PER_IP;
 }
 
-export async function registerIpFailure(store: AuthStore, ip: string, now: Date): Promise<void> {
-  const key = `ip:${ip}`;
+export async function registerIpFailure(
+  store: AuthStore,
+  ip: string,
+  now: Date,
+  scope = 'ip',
+): Promise<void> {
+  const key = `${scope}:${ip}`;
   const existing = await store.getThrottle(key);
   const windowEnd = existing
     ? new Date(existing.windowStartedAt).getTime() + IP_WINDOW_MINUTES * 60_000

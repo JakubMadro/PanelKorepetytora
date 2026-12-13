@@ -1,10 +1,12 @@
 import {
   AlreadyExistsError,
   ConflictError,
+  feedPk,
   sessionPk,
   throttlePk,
   userPk,
   type AuthStore,
+  type FeedRecord,
   type SessionRecord,
   type ThrottleRecord,
   type UserRecord,
@@ -65,5 +67,14 @@ export class MemoryAuthStore implements AuthStore {
   }
   async deleteThrottle(key: string) {
     this.docs.delete(throttlePk(key));
+  }
+  async getFeed(tokenHash: string) {
+    return this.get<FeedRecord>(feedPk(tokenHash));
+  }
+  async putFeed(feed: FeedRecord) {
+    this.put(feed);
+  }
+  async deleteFeed(tokenHash: string) {
+    this.docs.delete(feedPk(tokenHash));
   }
 }

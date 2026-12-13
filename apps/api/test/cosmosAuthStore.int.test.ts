@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AuthService } from '../src/auth/service';
 import { hashToken } from '../src/auth/tokens';
 import { CosmosAuthStore } from '../src/data/cosmosAuthStore';
-import { ConflictError } from '../src/data/authTypes';
+import { ConflictError, feedPk } from '../src/data/authTypes';
 
 const endpoint = process.env.COSMOS_TEST_ENDPOINT;
 const key =
@@ -70,5 +70,21 @@ describe.skipIf(!endpoint)('CosmosAuthStore (emulator)', () => {
     await expect(store.replaceUser({ ...b, displayName: 'B' })).rejects.toBeInstanceOf(
       ConflictError,
     );
+  });
+
+  it('zapisuje, odczytuje i usuwa wpis kalendarza', async () => {
+    const hash = hashToken('token-kalendarza');
+    await store.putFeed({
+      id: feedPk(hash),
+      pk: feedPk(hash),
+      type: 'calendarFeed',
+      login: 'marek',
+      tenantId: 't1',
+      createdAt: '2026-12-13T10:00:00.000Z',
+    });
+    expect(await store.getFeed(hash)).toMatchObject({ login: 'marek', tenantId: 't1' });
+    await store.deleteFeed(hash);
+    expect(await store.getFeed(hash)).toBeNull();
+    await store.deleteFeed(hash);
   });
 });

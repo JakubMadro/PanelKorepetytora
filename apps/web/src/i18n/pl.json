@@ -550,5 +550,36 @@
       "title": "Raport {{year}}: {{measure}}",
       "month": "Zestawienia dla miesiąca: {{month}}"
     }
+  },
+  "feed": {
+    "title": "Kalendarz na iPhonie",
+    "active": "podłączony",
+    "inactive": "wyłączony",
+    "info": "Zajęcia z ostatnich 30 dni i najbliższych 4 miesięcy w aplikacji Kalendarz na iPhonie. Kalendarz jest tylko do odczytu: zmiany robisz tutaj, a telefon je pobiera.",
+    "connect": "Podłącz kalendarz",
+    "activeSince": "Kalendarz podłączony {{date}}.",
+    "addressHidden": "Ze względów bezpieczeństwa adresu nie da się pokazać ponownie. Jeśli chcesz podłączyć kolejne urządzenie, wygeneruj nowy adres.",
+    "secret": "To prywatny adres. Każdy, kto go zna, zobaczy Twoje zajęcia, więc nie wysyłaj go innym. Adres widzisz tylko teraz.",
+    "openOnIphone": "Otwórz na iPhonie",
+    "qrInfo": "Na komputerze? Zeskanuj kod aparatem iPhone'a i stuknij „Subskrybuj”.",
+    "qrAlt": "Kod QR z adresem kalendarza",
+    "address": "Adres kalendarza",
+    "copy": "Kopiuj",
+    "copied": "Skopiowano",
+    "privacy": "Co widać w kalendarzu",
+    "fullName": "Pełne nazwisko ucznia",
+    "fullNameHint": "Domyślnie: imię i pierwsza litera nazwiska, np. „Chemia: Ola K.”.",
+    "notes": "Notatki do zajęć",
+    "notesHint": "Notatki trafią do opisu wydarzenia w telefonie.",
+    "regenerate": "Wygeneruj nowy adres",
+    "disable": "Wyłącz kalendarz",
+    "confirmRegenerate": "Obecny adres przestanie działać na wszystkich urządzeniach. Na iPhonie trzeba będzie usunąć starą subskrypcję i dodać nową.",
+    "confirmDisable": "Kalendarz zniknie z telefonu przy najbliższym odświeżeniu. Możesz go później podłączyć ponownie pod nowym adresem.",
+    "howTo": "Jak podłączyć kalendarz na iPhonie?",
+    "step1": "Na iPhonie otwórz tę stronę i stuknij „Otwórz na iPhonie” albo zeskanuj kod QR aparatem.",
+    "step2": "Potwierdź „Subskrybuj”, a potem „Dodaj”. Możesz wybrać kolor i nazwę kalendarza.",
+    "step3": "Zajęcia pojawią się w aplikacji Kalendarz jako osobny kalendarz „Korepetycje”.",
+    "manual": "Ręcznie: Ustawienia → Aplikacje → Kalendarz (w starszych iOS: Ustawienia → Kalendarz) → Konta kalendarzy → Dodaj konto → Inne → Dodaj subskrybowany kalendarz, a potem wklej adres.",
+    "refresh": "Jak często telefon pobiera zmiany, decyduje iOS (zwykle co godzinę lub rzadziej). Świeżo dodane zajęcia mogą pojawić się z opóźnieniem. W ustawieniach konta kalendarza możesz wybrać „Pobieraj nowe dane” częściej."
   }
 }
