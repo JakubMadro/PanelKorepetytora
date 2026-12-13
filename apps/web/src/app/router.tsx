@@ -3,6 +3,7 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   Navigate,
   Outlet,
 } from '@tanstack/react-router';
@@ -11,6 +12,7 @@ import { UsersPage } from '@/features/admin/UsersPage';
 import { useMe } from '@/features/auth/api';
 import { ForcedPasswordChangePage } from '@/features/auth/ForcedPasswordChangePage';
 import { LoginPage } from '@/features/auth/LoginPage';
+import { CALENDAR_VIEWS } from '@/features/calendar/views';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 import { StudentPage } from '@/features/students/StudentPage';
 import { StudentsPage } from '@/features/students/StudentsPage';
@@ -34,11 +36,11 @@ const shellRoute = createRoute({ getParentRoute: () => rootRoute, id: 'app', com
 
 function HomeRedirect() {
   const me = useMe();
-  // Pulpit korepetytora pojawi się w module „Pulpit”; do tego czasu lista uczniów.
+  // Pulpit korepetytora pojawi się w module „Pulpit”; do tego czasu kalendarz.
   return me.data?.role === 'admin' ? (
     <Navigate to="/uzytkownicy" replace />
   ) : (
-    <Navigate to="/uczniowie" search={{ widok: 'active' }} replace />
+    <Navigate to="/kalendarz" replace />
   );
 }
 
@@ -54,7 +56,7 @@ const accountRoute = createRoute({
 });
 
 /** Ekran tylko dla danej roli; inni wracają na stronę startową (API i tak odmówi dostępu). */
-function only(role: PublicUser['role'], Page: () => React.ReactNode) {
+function only(role: PublicUser['role'], Page: React.ElementType) {
   return function RoleGuard() {
     const me = useMe();
     if (me.data?.role !== role) return <Navigate to="/" replace />;
@@ -84,6 +86,20 @@ const studentRoute = createRoute({
   path: '/uczniowie/$id',
   component: only('owner', StudentPage),
 });
+const calendarSearchSchema = z.object({
+  widok: z.enum(CALENDAR_VIEWS).optional().catch(undefined),
+  data: z.iso.date().optional().catch(undefined),
+});
+const calendarRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/kalendarz',
+  validateSearch: calendarSearchSchema,
+  // Kalendarz (FullCalendar) ładowany dopiero przy wejściu, żeby logowanie było szybkie.
+  component: only(
+    'owner',
+    lazyRouteComponent(() => import('@/features/calendar/CalendarPage'), 'CalendarPage'),
+  ),
+});
 const settingsRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: '/ustawienia',
@@ -99,6 +115,7 @@ const routeTree = rootRoute.addChildren([
     usersRoute,
     studentsRoute,
     studentRoute,
+    calendarRoute,
     settingsRoute,
   ]),
 ]);

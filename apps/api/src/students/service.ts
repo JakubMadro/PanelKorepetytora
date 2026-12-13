@@ -110,10 +110,17 @@ export interface StudentsDeps {
   now?: () => Date;
 }
 
+/** Reakcje innych modułów na zmiany ucznia (np. kalendarz przelicza ceny zaplanowanych zajęć). */
+export interface StudentHooks {
+  ratesChanged(tenantId: string, student: StudentDoc, subjectIds: string[]): Promise<void>;
+  anonymized(tenantId: string, studentId: string): Promise<void>;
+}
+
 /** Uczniowie, przedmioty i stawki jednego korepetytora (tenantId zawsze z sesji). */
 export class StudentsService {
   private readonly store: TenantStore;
   private readonly now: () => Date;
+  hooks: StudentHooks | null = null;
 
   constructor(deps: StudentsDeps) {
     this.store = deps.store;
@@ -251,7 +258,7 @@ export class StudentsService {
   ): Promise<StudentDoc> {
     const current = await this.loadForChange(tenantId, id, expectedVersion);
     await this.assertSubjects(tenantId, input.subjectRates, current.subjectRates);
-    return this.save({
+    const saved = await this.save({
       ...current,
       ...this.fields(input),
       rateHistory: nextRateHistory(
@@ -262,6 +269,15 @@ export class StudentsService {
       ),
       updatedAt: this.now().toISOString(),
     });
+    const changed = input.subjectRates
+      .filter(
+        (r) =>
+          current.subjectRates.find((c) => c.subjectId === r.subjectId)?.hourlyRateGr !==
+          r.hourlyRateGr,
+      )
+      .map((r) => r.subjectId);
+    await this.hooks?.ratesChanged(tenantId, saved, changed);
+    return saved;
   }
 
   async setArchived(tenantId: string, id: string, archived: boolean): Promise<StudentDoc> {
@@ -284,6 +300,7 @@ export class StudentsService {
       });
     }
     const now = this.now().toISOString();
+    await this.hooks?.anonymized(tenantId, id);
     return this.save({
       ...current,
       firstName: ANONYMIZED_FIRST_NAME,

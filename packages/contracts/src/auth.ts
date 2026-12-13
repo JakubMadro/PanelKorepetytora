@@ -83,6 +83,7 @@ export const API_ERROR_CODES = [
   'PASSWORD_CHANGE_REQUIRED',
   'NOT_FOUND',
   'CONFLICT',
+  'SCHEDULE_CONFLICT',
   'INTERNAL_ERROR',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

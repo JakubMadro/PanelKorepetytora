@@ -2,7 +2,9 @@
 import { CosmosClient } from '@azure/cosmos';
 import { studentInputSchema } from '@panel/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { CosmosTenantStore } from '../src/data/tenantStore';
+import { ConflictError } from '../src/data/authTypes';
+import { CosmosTenantStore, type TenantDoc } from '../src/data/tenantStore';
+import { CalendarService } from '../src/calendar/service';
 import { StudentsService } from '../src/students/service';
 
 const endpoint = process.env.COSMOS_TEST_ENDPOINT;
@@ -14,6 +16,7 @@ describe.skipIf(!endpoint)('CosmosTenantStore (emulator)', () => {
   const dbId = `test-tenant-${Date.now()}`;
   let client: CosmosClient;
   let service: StudentsService;
+  let store: CosmosTenantStore;
 
   beforeAll(async () => {
     client = new CosmosClient({ endpoint: endpoint!, key });
@@ -22,7 +25,8 @@ describe.skipIf(!endpoint)('CosmosTenantStore (emulator)', () => {
       id: 'tenantData',
       partitionKey: { paths: ['/tenantId'] },
     });
-    service = new StudentsService({ store: new CosmosTenantStore(container) });
+    store = new CosmosTenantStore(container);
+    service = new StudentsService({ store });
   });
 
   afterAll(async () => {
@@ -46,5 +50,81 @@ describe.skipIf(!endpoint)('CosmosTenantStore (emulator)', () => {
     expect((await service.listStudents('t1', 'all')).map((x) => x.id)).toEqual([s.id]);
     expect(await service.listStudents('t2', 'all')).toEqual([]);
     await expect(service.getStudent('t2', s.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('transakcja: wszystko albo nic, z kontrolą wersji; zapytania z warunkami', async () => {
+    const doc = (id: string, date: string): TenantDoc & { date: string } => ({
+      id,
+      tenantId: 'tb',
+      type: 'probe',
+      date,
+      createdAt: '',
+      updatedAt: '',
+    });
+    await store.batch('tb', [
+      { kind: 'create', doc: doc('a', '2026-12-01') },
+      { kind: 'create', doc: doc('b', '2026-12-05') },
+    ]);
+    const a = (await store.get<TenantDoc & { date: string }>('tb', 'probe', 'a'))!;
+    // druga operacja zawodzi (duplikat), więc pierwsza też nie może się zapisać
+    await expect(
+      store.batch('tb', [
+        { kind: 'create', doc: doc('c', '2026-12-09') },
+        { kind: 'create', doc: doc('b', '2026-12-05') },
+      ]),
+    ).rejects.toBeInstanceOf(ConflictError);
+    expect(await store.get('tb', 'probe', 'c')).toBeNull();
+    // nieaktualna wersja
+    await store.batch('tb', [
+      { kind: 'replace', doc: { ...doc('a', '2026-12-02') }, etag: a._etag! },
+    ]);
+    await expect(
+      store.batch('tb', [{ kind: 'delete', id: 'a', etag: a._etag! }]),
+    ).rejects.toBeInstanceOf(ConflictError);
+    const found = await store.list<TenantDoc & { date: string }>('tb', 'probe', [
+      { field: 'date', op: '>=', value: '2026-12-02' },
+      { field: 'date', op: '<=', value: '2026-12-04' },
+    ]);
+    expect(found.map((d) => d.id)).toEqual(['a']);
+  });
+
+  it('kalendarz: seria, dogenerowanie i edycja „te i następne” na prawdziwej bazie', async () => {
+    const cal = new CalendarService({ store, students: service });
+    const subject = await service.createSubject('t3', { name: 'Biologia', color: '#16A34A' });
+    const s = await service.createStudent(
+      't3',
+      studentInputSchema.parse({
+        firstName: 'Ola',
+        subjectRates: [{ subjectId: subject.id, hourlyRateGr: 18000, defaultLessonMinutes: 60 }],
+        startDate: '2026-09-01',
+      }),
+    );
+    const start = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+    const fields = {
+      studentId: s.id,
+      subjectId: subject.id,
+      date: start,
+      startTime: '17:00',
+      durationMinutes: 60,
+      priceOverrideGr: null,
+      notes: null,
+    };
+    const { lessons } = await cal.create('t3', {
+      ...fields,
+      repeat: { interval: 1, weekdays: [1, 2, 3, 4, 5, 6, 7], end: { type: 'none' } },
+      ignoreConflicts: false,
+    });
+    expect(lessons.length).toBe(85);
+    const third = lessons[2]!;
+    await cal.update('t3', third.id, {
+      ...fields,
+      date: third.date,
+      startTime: '18:00',
+      version: third._etag!,
+      scope: 'following',
+      ignoreConflicts: false,
+    });
+    const all = await cal.listLessons('t3', start, lessons[20]!.date);
+    expect(all.map((l) => l.startTime)).toEqual(['17:00', '17:00', ...Array(19).fill('18:00')]);
   });
 });
