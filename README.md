@@ -19,7 +19,8 @@ Dokumentacja projektu:
 | Należności, płatności, przedpłaty i zwroty         | gotowy        |
 | Pulpit                                             | gotowy        |
 | Raporty i eksport CSV                              | gotowy        |
-| Reszta ustawień (iPhone, eksport danych, demo)     | w kolejnym PR |
+| Kalendarz dla iPhone'a (subskrypcja .ics)          | gotowy        |
+| Eksport danych, dane demonstracyjne, usuwanie      | w kolejnym PR |
 
 ## Struktura
 
@@ -77,6 +78,7 @@ CI (GitHub Actions) uruchamia to wszystko przy każdym pull requeście, razem z 
 - Logowanie loginem i hasłem; konta zakłada administrator, brak publicznej rejestracji.
 - Hasła: Argon2id. Sesja: losowy token w ciasteczku `__Host-session` (HttpOnly, Secure, SameSite=Strict), w bazie tylko jego hash; wygasa po 30 dniach bez korzystania (maks. 90 dni).
 - Blokada konta po 5 nieudanych próbach (15 min), limit prób z jednego adresu IP.
+- Kalendarz dla iPhone'a: jedyny publiczny adres z danymi (`/api/calendar/<token>.ics`), tylko do odczytu. Token to 32 losowe bajty, w bazie tylko jego hash; nowy adres lub wyłączenie unieważnia stary od razu, wyłączone konto nie udostępnia kalendarza. Domyślnie imię i inicjał nazwiska, bez notatek. Limit błędnych prób z jednego adresu IP.
 - Ochrona CSRF (sprawdzanie `Origin`, tylko JSON), nagłówki bezpieczeństwa i CSP w `apps/web/public/staticwebapp.config.json`.
 
 ## Wdrożenie na Azure

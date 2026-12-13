@@ -73,6 +73,11 @@ export class AuthService {
     this.sleep = deps.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
   }
 
+  /** Magazyn kont (np. dla adresów kalendarza, które żyją w tym samym kontenerze). */
+  authStore(): AuthStore {
+    return this.store;
+  }
+
   /** Logowanie. Zwraca token sesji (do ciasteczka) i użytkownika. */
   async login(
     loginInput: string,

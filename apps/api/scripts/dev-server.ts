@@ -68,5 +68,11 @@ createServer(async (req, res) => {
   if (result.cookies?.length) outHeaders['set-cookie'] = result.cookies.map(serializeCookie);
   if (result.jsonBody !== undefined) outHeaders['content-type'] = 'application/json; charset=utf-8';
   res.writeHead(result.status ?? 200, outHeaders);
-  res.end(result.jsonBody !== undefined ? JSON.stringify(result.jsonBody) : undefined);
+  res.end(
+    result.jsonBody !== undefined
+      ? JSON.stringify(result.jsonBody)
+      : typeof result.body === 'string'
+        ? result.body
+        : undefined,
+  );
 }).listen(port, () => console.log(`API (dev) nasłuchuje na http://localhost:${port}/api`));

@@ -2,10 +2,12 @@ import type { Container, ItemDefinition } from '@azure/cosmos';
 import {
   AlreadyExistsError,
   ConflictError,
+  feedPk,
   sessionPk,
   throttlePk,
   userPk,
   type AuthStore,
+  type FeedRecord,
   type SessionRecord,
   type ThrottleRecord,
   type UserRecord,
@@ -116,5 +118,17 @@ export class CosmosAuthStore implements AuthStore {
 
   deleteThrottle(key: string) {
     return deleteIfExists(this.container, throttlePk(key));
+  }
+
+  getFeed(tokenHash: string) {
+    return readOrNull<FeedRecord>(this.container, feedPk(tokenHash));
+  }
+
+  async putFeed(feed: FeedRecord) {
+    await this.container.items.upsert(feed);
+  }
+
+  deleteFeed(tokenHash: string) {
+    return deleteIfExists(this.container, feedPk(tokenHash));
   }
 }
