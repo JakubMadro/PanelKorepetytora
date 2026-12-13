@@ -1,8 +1,8 @@
 # Panel Korepetytora: Etap 1, analiza i architektura
 
-> Status: **propozycja do akceptacji**. Ten dokument nie zawiera kodu i niczego nie tworzy w Azure.
+> Status: **decyzje z 13.12.2026 wprowadzone (sekcja 15), czeka na akceptację przed Etapem 2**. Ten dokument nie zawiera kodu i niczego nie tworzy w Azure.
 > Data weryfikacji limitów Azure: 12.12.2026 (źródła na końcu dokumentu).
-> Aktualizacja 13.12.2026: logowanie zmienione na własne konta (login + hasło), sekcja 9.1; dodany subskrybowany kalendarz dla iPhone'a, sekcja 7.5.
+> Aktualizacja 13.12.2026: logowanie zmienione na własne konta (login + hasło), sekcja 9.1; dodany subskrybowany kalendarz dla iPhone'a, sekcja 7.5; wprowadzone odpowiedzi Kuby (stawki per przedmiot, przedpłaty, zachowanie historii, sesja 30 dni).
 
 ## Spis treści
 
@@ -31,14 +31,13 @@
 |---|---|
 | Hosting | **Azure Static Web Apps, plan Free** (frontend + API w jednym zasobie) |
 | API | **Zarządzane Azure Functions** wbudowane w Static Web Apps (Node.js 22, TypeScript) |
-| Baza danych | **Azure Cosmos DB for NoSQL z Free Tier** (1000 RU/s i 25 GB za darmo, bezterminowo), przepustowość ustawiona na sztywno na 1000 RU/s |
+| Baza danych | **Azure Cosmos DB for NoSQL z Free Tier** (wybrana 13.12.2026) (1000 RU/s i 25 GB za darmo, bezterminowo), przepustowość ustawiona na sztywno na 1000 RU/s |
 | Frontend | **React + TypeScript + Vite** (SPA), Tailwind CSS + shadcn/ui, Recharts, FullCalendar |
-| Logowanie | **Własne logowanie: nazwa użytkownika + hasło**. Konta zakłada wyłącznie administrator (Ty), bez publicznej rejestracji. Hasła haszowane Argon2id, sesja w ciasteczku HttpOnly (sekcja 9.1) |
+| Logowanie | **Własne logowanie: nazwa użytkownika + hasło**. Konta zakłada wyłącznie administrator (Kuba), bez publicznej rejestracji; korepetytor (kolega Kuby) dostaje konto od administratora. Hasła haszowane Argon2id, sesja w ciasteczku HttpOnly (sekcja 9.1) |
 | CI/CD | GitHub Actions (oficjalna akcja wdrożeniowa Static Web Apps) |
 | Koszt miesięczny | **0 zł** przy założonym obciążeniu, z twardymi limitami zamiast rozliczania nadwyżek |
-| Wariant B (do wyboru) | Azure SQL Database (darmowa oferta) zamiast Cosmos DB, z kompromisem opisanym w sekcji 10.4 |
 
-Najważniejsza decyzja do podjęcia to wybór bazy danych (Cosmos DB czy Azure SQL). Rekomenduję Cosmos DB, bo to jedyna opcja w Azure, która jest jednocześnie bezterminowo darmowa, zawsze dostępna (bez usypiania) i technicznie nie może wygenerować kosztu za ruch: po przekroczeniu przepustowości zapytania są spowalniane, a nie dopłacane. Cenę za to płacimy w kodzie: spójność finansową (relacje, transakcje) pilnuje warstwa domenowa i testy, a nie silnik SQL. Szczegóły i uczciwe porównanie są w sekcji 10.4.
+Baza danych: **wybrany Cosmos DB** (decyzja z 13.12.2026). Uzasadnienie: Cosmos DB to jedyna opcja w Azure, która jest jednocześnie bezterminowo darmowa, zawsze dostępna (bez usypiania) i technicznie nie może wygenerować kosztu za ruch: po przekroczeniu przepustowości zapytania są spowalniane, a nie dopłacane. Cenę za to płacimy w kodzie: spójność finansową (relacje, transakcje) pilnuje warstwa domenowa i testy, a nie silnik SQL. Szczegóły i uczciwe porównanie są w sekcji 10.4.
 
 ---
 
@@ -164,7 +163,7 @@ Zasady:
 
 - Każdy dokument ma `tenantId` (tenant = jeden korepetytor / „gabinet”).
 - `tenantId` jest **kluczem partycji** w Cosmos DB, więc zapytania jednego najemcy fizycznie nie widzą danych drugiego.
-- Konto użytkownika (`user`) wskazuje tenant i rolę (`admin` = Ty, zarządza kontami; `owner` = korepetytor; w przyszłości np. `assistant`, `viewer`).
+- Konto użytkownika (`user`) wskazuje tenant i rolę (`admin` = Kuba, zarządza kontami; `owner` = korepetytor, czyli kolega Kuby; w przyszłości np. `assistant`, `viewer`).
 - Na start: jeden tenant, jeden użytkownik. Dodanie kolejnego korepetytora to nowy tenant i nowe konto założone przez administratora, bez zmian w schemacie.
 
 ---
@@ -217,7 +216,6 @@ Czas: chwile w **UTC (ISO 8601)** + strefa najemcy (`Europe/Warsaw`) do oblicze�
 | `timeZone` | `Europe/Warsaw` |
 | `locale` | `pl-PL` |
 | `defaultLessonMinutes` | Domyślny czas zajęć |
-| `noShowBillableByDefault` | Czy „niezrealizowane” (uczeń nie przyszedł) domyślnie generuje należność (do ustalenia, pytanie 5) |
 | `seriesHorizonWeeks` | Na ile tygodni do przodu generować zajęcia cykliczne (domyślnie 12) |
 
 **User** (`auth`)
@@ -246,15 +244,16 @@ Czas: chwile w **UTC (ISO 8601)** + strefa najemcy (`Europe/Warsaw`) do oblicze�
 |---|---|
 | `firstName`, `lastName` | Imię i nazwisko |
 | `phone`, `email` | Kontakt (opcjonalne, walidowane) |
-| `subjectIds[]`, `defaultSubjectId` | Przedmioty |
-| `hourlyRateGr` | Stawka za godzinę (grosze) |
+| `subjectRates[]` | **Stawki per przedmiot**: `{ subjectId, hourlyRateGr, defaultLessonMinutes? }`, np. biologia 18000 gr/h, chemia 22000 gr/h |
+| `defaultSubjectId` | Przedmiot podpowiadany przy dodawaniu zajęć |
 | `defaultLessonMinutes` | Indywidualny czas zajęć |
 | `preferredSlots[]` | `{ weekday: 1–7, from: "16:00", to: "19:00" }` |
 | `startDate` | Data rozpoczęcia współpracy |
 | `status` | `active` / `inactive` |
 | `notes` | Notatki (tekst, renderowany bezpiecznie) |
-| `rateHistory[]` | `{ hourlyRateGr, validFrom }` do wglądu; ceny zajęć i tak są zamrażane |
-| `archivedAt` | Archiwizacja zamiast usunięcia, gdy są dane finansowe |
+| `rateHistory[]` | `{ subjectId, hourlyRateGr, validFrom }` do wglądu; ceny zajęć i tak są zamrażane |
+| `archivedAt` | „Usunięcie” ucznia w interfejsie to archiwizacja: znika z list, historia zajęć i finansów zostaje (decyzja Kuby) |
+| `anonymizedAt?` | Trwałe usunięcie danych osobowych na żądanie (RODO): dane kontaktowe i notatki są kasowane, imię zastępowane np. „Uczeń #12”, kwoty i daty zostają, więc historia przychodów się nie zmienia |
 
 Pola wyliczane (nie przechowywane, liczone przez API): łączny przychód naliczony, łączne wpływy, aktualne zadłużenie, nadpłata (saldo kredytu), liczba godzin.
 
@@ -268,7 +267,6 @@ Pola wyliczane (nie przechowywane, liczone przez API): łączny przychód nalicz
 | `localStartTime` | `17:00` (czas lokalny, nie UTC!) |
 | `durationMinutes` | |
 | `startDate`, `endDate?` / `count?` | Zakres serii |
-| `priceOverrideGr?` | Stała cena za zajęcia w serii (opcjonalnie) |
 | `generatedUntil` | Do którego dnia wygenerowano wystąpienia |
 | `status` | `active` / `ended` |
 
@@ -279,8 +277,8 @@ Pola wyliczane (nie przechowywane, liczone przez API): łączny przychód nalicz
 | `occurrenceDate?` | Data wystąpienia w serii (klucz idempotencji: `seriesId + occurrenceDate`) |
 | `startsAt`, `endsAt` | UTC |
 | `durationMinutes` | |
-| `hourlyRateGrSnapshot` | Stawka ucznia w chwili utworzenia |
-| `priceGr` | Cena zajęć = `round(stawka × minuty / 60)` lub ręczna |
+| `hourlyRateGrSnapshot` | Stawka ucznia **dla przedmiotu tych zajęć** w chwili utworzenia |
+| `priceGr` | Cena zajęć = `round(stawka × minuty / 60)`. Cena zawsze wynika ze stawki (decyzja Kuby); ręczna zmiana dla pojedynczych zajęć zostaje jako wyjątek z wymagań (np. rabat) |
 | `priceOverridden` | Czy cena była zmieniona ręcznie |
 | `status` | `planned` (zaplanowane), `completed` (przeprowadzone), `cancelled` (odwołane), `no_show` (niezrealizowane) |
 | `cancellation?` | `{ by: "student" \| "tutor", reason, billable: boolean, billableAmountGr? }` |
@@ -331,7 +329,7 @@ To serce aplikacji, dlatego opisuję reguły wprost. Każda z nich będzie miał
 | **Wpływy (otrzymane)** | Σ `payment.amountGr` (nieunieważnionych) z `receivedOn` w okresie | Dashboard, raporty |
 | **Prognoza** | Σ `lesson.priceGr` zajęć `planned` w przyszłym okresie | Osobny wykres/karta „Prognoza”, nigdy nie dodawana do zarobków |
 | **Zadłużenie** | Σ (`amountGr − paidGr`) po nieunieważnionych należnościach | Dashboard, profil ucznia, raport zadłużenia |
-| **Nadpłata (kredyt)** | Σ `unallocatedGr` płatności ucznia | Profil ucznia; może być później rozliczona |
+| **Przedpłata (saldo ucznia)** | Σ `unallocatedGr` płatności ucznia | Profil ucznia, lista uczniów, dashboard („Przedpłaty: X zł”). To pieniądze otrzymane, ale jeszcze niezarobione |
 
 ### 6.2 Kiedy powstaje należność
 
@@ -340,12 +338,12 @@ To serce aplikacji, dlatego opisuję reguły wprost. Każda z nich będzie miał
 | `planned` → `completed` | Tworzona należność = `priceGr` |
 | `planned` → `cancelled`, `billable = false` | Brak należności |
 | `planned` → `cancelled`, `billable = true` | Należność = `billableAmountGr` (domyślnie pełna cena, można wpisać np. 50%) |
-| `planned` → `no_show` | Należność zgodnie z ustawieniem (pytanie 5), z możliwością zmiany przy oznaczaniu |
+| `planned` → `no_show` | **Decyzja za każdym razem** (decyzja Kuby): okno oznaczania wymaga wyboru „płatne” (z kwotą, domyślnie pełna cena) albo „niepłatne”; brak wartości domyślnej |
 | Status cofnięty (np. `completed` → `planned`) | Należność unieważniana, jeśli nie ma alokacji. Jeśli ma alokacje: alokacje są zwalniane i środki wracają do nadpłaty płatności (użytkownik widzi ostrzeżenie i potwierdza) |
 | Zmiana ceny przeprowadzonych zajęć | Aktualizacja `amountGr`. Jeśli nowa kwota < `paidGr`, nadwyżka alokacji wraca do nadpłaty |
 
 Zaplanowane zajęcia **nigdy** nie generują należności.
-Na start oznaczanie „przeprowadzone” jest ręczne (świadoma decyzja). Opcjonalnie: przypomnienie na dashboardzie „Masz 3 zajęcia z przeszłości bez statusu” (pytanie 6).
+Oznaczanie „przeprowadzone” jest **ręczne** (decyzja Kuby). Dashboard pokazuje przypomnienie „Masz 3 zajęcia z przeszłości bez statusu” z szybkim oznaczeniem jednym kliknięciem.
 
 ### 6.3 Płatność i alokacje
 
@@ -357,7 +355,9 @@ Na start oznaczanie „przeprowadzone” jest ręczne (świadoma decyzja). Opcjo
    - alokacje tylko do należności **tego samego ucznia**
    - wszystkie kwoty to dodatnie liczby całkowite (grosze)
 4. Zapis jest **atomowy**: dokument płatności + aktualizacje `paidGr` wszystkich dotkniętych należności idą w jednej transakcji (TransactionalBatch w partycji `tenantId`, do 100 operacji) z kontrolą `_etag`. Albo zapisuje się wszystko, albo nic.
-5. Nadpłata zostaje jako kredyt ucznia; przy kolejnych należnościach system proponuje jej rozliczenie (pytanie 7: automatycznie czy ręcznie).
+5. **Przedpłaty (płatność z góry za kilka zajęć, decyzja Kuby):** płatność może nie mieć żadnych alokacji albo mieć nadwyżkę; ta kwota to saldo przedpłaty ucznia. Gdy powstaje nowa należność (zajęcia oznaczone jako przeprowadzone lub płatne odwołanie), system **automatycznie** pokrywa ją z przedpłaty, w tej samej transakcji, zaczynając od najstarszej płatności (FIFO). Należność jest od razu „opłacona” lub „częściowo opłacona”. Alokację można ręcznie cofnąć lub przenieść. Opcjonalna etykieta płatności, np. „Pakiet 4 × chemia”, służy tylko opisowi; saldo jest w złotówkach i wspólne dla wszystkich przedmiotów ucznia (pytanie otwarte A).
+   - Przedpłata wlicza się do **wpływów** w dniu otrzymania, a do **przychodu naliczonego** dopiero, gdy zajęcia się odbędą. Dzięki temu „zarobione” nigdy nie obejmuje zajęć, których jeszcze nie było.
+   - Zwrot niewykorzystanej przedpłaty: osobna operacja „zwrot” (ujemny wpływ z datą zwrotu), bez kasowania historii.
 6. Storno płatności: unieważnienie dokumentu i zwolnienie alokacji (atomowo). Płatności nie są fizycznie usuwane.
 
 ### 6.4 Zaokrąglenia
@@ -494,8 +494,8 @@ flowchart LR
 | CSRF | API przyjmuje tylko JSON (`Content-Type: application/json`) i weryfikuje nagłówek `Origin` dla metod zmieniających dane. |
 | Izolacja danych | `tenantId` z konta użytkownika (sesji), klucz partycji w każdym zapytaniu, testy sprawdzające brak dostępu do cudzego tenanta. |
 | Sekrety | Klucz/connection string Cosmos w ustawieniach aplikacji SWA (szyfrowane w spoczynku). Zarządzane funkcje SWA nie obsługują Managed Identity ani Key Vault, więc to jest jedyna droga w planie Free. Klucz można rotować (Cosmos ma dwa klucze). Nie trafia do repozytorium ani do frontendu. |
-| Kopie zapasowe | (1) Automatyczny backup Cosmos DB (domyślny okresowy; rozważę tryb ciągły 7-dniowy, który nie jest płatny za przechowywanie, ale **odtworzenie jest płatne ok. 0,15 USD/GB**, przy naszej skali to grosze). (2) **Eksport JSON całych danych** z poziomu aplikacji (przycisk „Pobierz kopię”). (3) Opcjonalnie: cotygodniowa zaszyfrowana kopia przez GitHub Actions (pytanie 9). |
-| Eksport i usunięcie (RODO) | Eksport CSV (zajęcia, płatności, należności, uczniowie) i pełny JSON. Usunięcie ucznia: archiwizacja domyślnie; trwałe usunięcie z danymi (z potwierdzeniem). Usunięcie całego konta/tenanta. Szczegóły zależą od pytania 8. |
+| Kopie zapasowe | (1) Automatyczny backup Cosmos DB (domyślny okresowy; rozważę tryb ciągły 7-dniowy, który nie jest płatny za przechowywanie, ale **odtworzenie jest płatne ok. 0,15 USD/GB**, przy naszej skali to grosze). (2) **Eksport JSON całych danych** z poziomu aplikacji (przycisk „Pobierz kopię”). (3) Automatyczna cotygodniowa zaszyfrowana kopia (np. GitHub Actions): odłożona na później (decyzja Kuby). |
+| Eksport i usunięcie (RODO) | Eksport CSV (zajęcia, płatności, należności, uczniowie) i pełny JSON. Usunięcie ucznia: archiwizacja domyślnie; trwałe usunięcie z danymi (z potwierdzeniem). Usunięcie całego konta/tenanta. Usunięcie ucznia = archiwizacja; trwałe usunięcie danych osobowych = anonimizacja z zachowaniem kwot (sekcja 5.3). |
 | Dane demo | Seed oznaczony flagą `demo: true`; przycisk „Usuń dane demonstracyjne” usuwa tylko je. |
 | Monitoring | Logi Functions; Application Insights **domyślnie wyłączone** lub z dziennym limitem (sekcja 11), bo to potencjalne źródło kosztów. |
 
@@ -521,7 +521,7 @@ flowchart LR
 
 **Sesja**
 - Po zalogowaniu: losowy token 32 bajty, w bazie tylko jego SHA-256. Ciasteczko `__Host-session`: `HttpOnly; Secure; SameSite=Strict; Path=/`, bez `Domain`, z rozsądnym `Max-Age` (bardzo długie bywa odrzucane przez platformę).
-- Wygasanie (decyzja Kuby): **7 dni bezczynności** z przesuwaniem przy każdym użyciu, więc codzienne korzystanie nie wylogowuje; dodatkowo limit bezwzględny 30 dni, po którym trzeba zalogować się ponownie. Sesje usuwa automatycznie TTL w Cosmos.
+- Wygasanie (decyzja Kuby): **30 dni bezczynności**, z przesuwaniem przy każdym użyciu, więc regularne korzystanie nie wylogowuje. Dodatkowy limit bezwzględny 90 dni ogranicza skutki ewentualnego przejęcia ciasteczka. Sesje usuwa automatycznie TTL w Cosmos.
 - Zmiana hasła i reset przez administratora unieważniają pozostałe sesje. Nowy token po zalogowaniu (ochrona przed „session fixation”).
 - Wybieram sesje w bazie zamiast JWT, bo dają natychmiastowe wylogowanie i blokadę konta; koszt to jeden odczyt ~1 RU na żądanie, czyli nic przy limicie 1000 RU/s.
 
@@ -568,7 +568,7 @@ Zweryfikowane w FAQ Azure Education Hub:
 Wnioski:
 1. **Kredyt to bufor bezpieczeństwa, nie hosting.** Architektura jest zaprojektowana tak, żeby zużycie kredytu wynosiło 0 USD. Jeśli coś zacznie go zużywać, to jest błąd do naprawy, a nie „normalny koszt”.
 2. Brak karty w subskrypcji studenckiej oznacza, że nie da się „przypadkiem” zapłacić więcej niż kredyt. To dobre na start.
-3. **Ryzyko ciągłości:** aplikacja do codziennej pracy nie może zniknąć, bo wygasł status studenta. Plan: przed końcem uprawnień przenieść zasoby do zwykłej subskrypcji Pay-As-You-Go (te same darmowe plany SWA Free i Cosmos Free Tier tam działają, ale subskrypcja ma kartę, więc zabezpieczenia z sekcji 11 stają się kluczowe) albo przejść na alternatywę z sekcji 13. Eksport JSON pozwala przenieść dane w każdej chwili.
+3. **Ryzyko ciągłości:** aplikacja do codziennej pracy nie może zniknąć, bo wygasł status studenta. Kuba ma uprawnienia studenckie jeszcze ok. 2 lata (do ok. końca 2028), a ofertę trzeba odnawiać co 12 miesięcy. Plan: przed końcem uprawnień przenieść zasoby do zwykłej subskrypcji Pay-As-You-Go (te same darmowe plany SWA Free i Cosmos Free Tier tam działają, ale subskrypcja ma kartę, więc zabezpieczenia z sekcji 11 stają się kluczowe) albo przejść na alternatywę z sekcji 13. Eksport JSON pozwala przenieść dane w każdej chwili.
 4. Darmowe granty Functions dotyczą subskrypcji płatnych (Pay-As-You-Go). Dla nas nieistotne, bo nie używamy osobnego Function App.
 
 ### 10.4 Wybór bazy: Cosmos DB (rekomendacja) czy Azure SQL (wariant B)
@@ -608,7 +608,7 @@ Jeśli wolisz relacyjną bazę mimo usypiania, wariant B jest w pełni wykonalny
 
 | Ryzyko | Prawdopodobieństwo | Wpływ | Mitygacja |
 |---|---|---|---|
-| Wygaśnięcie Azure for Students → wyłączenie zasobów | Średnie (w horyzoncie 1–2 lat) | Wysoki | Przypomnienie w kalendarzu, eksport danych, przeniesienie do PAYG lub alternatywy (sekcja 13) |
+| Wygaśnięcie Azure for Students → wyłączenie zasobów | Pewne za ok. 2 lata; co roku trzeba odnowić ofertę | Wysoki | Przypomnienie w kalendarzu, eksport danych, przeniesienie do PAYG lub alternatywy (sekcja 13) |
 | Zmiana warunków darmowych planów przez Microsoft | Niskie/średnie | Wysoki | Monitoring ogłoszeń, eksport danych, warstwa repozytoriów pozwalająca zmienić bazę |
 | Brak SLA w SWA Free | Niskie | Średni | Akceptowalne dla jednego użytkownika; plan Standard ~9 USD/mies. tylko za Twoją zgodą |
 | Zimny start funkcji (kilka sekund po dłuższej przerwie) | Wysokie | Niski | Szkielety ładowania (skeleton UI), cache TanStack Query, lekki bundle API |
@@ -646,26 +646,33 @@ Limity Cloudflare i Vercel zweryfikuję dokładnie dopiero, jeśli wybierzesz t�
 
 ---
 
-## 15. Pytania do Ciebie i prośba o akceptację
+## 15. Decyzje, pytania otwarte i prośba o akceptację
 
-**Decyzje architektoniczne:**
-1. **Baza danych**: akceptujesz Cosmos DB Free Tier (rekomendacja), czy wolisz Azure SQL (relacyjna, ale usypiana, z miesięcznym budżetem czasu)?
-2. **Logowanie**: ustalone. Login + hasło, konta zakładasz Ty, bez 2FA, sesja 7 dni bezczynności (maks. 30 dni). Test ciasteczek na prawdziwym SWA robimy na początku Etapu 3.
-3. **Frontend**: akceptujesz React + Vite (SPA) zamiast Next.js, z uzasadnieniem z sekcji 3.4?
+**Decyzje Kuby (13.12.2026):**
 
-**Kontekst i dane:**
-4. Kto będzie korzystał z aplikacji: Ty jako korepetytor, czy budujesz ją dla innej osoby? Od tego zależy, czyje konto Azure i czyje konto logowania będą „właścicielem”.
-5. **„Niezrealizowane” zajęcia** (uczeń nie przyszedł bez odwołania): czy domyślnie mają być płatne, niepłatne, czy decyzja za każdym razem?
-6. Czy oznaczanie zajęć jako przeprowadzonych ma być ręczne (moja rekomendacja + przypomnienie o zaległych statusach), czy automatyczne po czasie zakończenia?
-7. **Nadpłaty i pakiety**: czy uczniowie płacą z góry (np. pakiet 10 zajęć)? Czy nadpłatę rozliczać automatycznie z kolejnymi zajęciami?
-8. **Usuwanie ucznia a historia finansowa**: czy prowadzisz działalność, dla której historia przychodów musi zostać zachowana (np. ewidencja do podatku)? Proponuję: archiwizacja domyślnie, trwałe usunięcie (RODO) jako osobna, świadoma akcja.
-9. **Kopie zapasowe**: czy chcesz automatyczną cotygodniową zaszyfrowaną kopię (np. przez GitHub Actions), czy wystarczy ręczny eksport + backup Cosmos?
-10. Czy uczeń może mieć kilka przedmiotów z **różnymi stawkami**, czy jedna stawka na ucznia wystarczy (z możliwością zmiany ceny pojedynczych zajęć)?
-11. Czy cena zawsze wynika ze stawki godzinowej, czy zdarzają się stałe ceny za zajęcia niezależnie od czasu?
-12. Czy potrzebujesz zajęć grupowych (kilku uczniów na jednych zajęciach, każdy płaci osobno)? To istotnie wpływa na model danych, więc lepiej wiedzieć teraz.
-13. Status Azure for Students: do kiedy mniej więcej masz uprawnienia studenckie? Pomoże to zaplanować przejście opisane w 10.3.
+| # | Temat | Decyzja | Gdzie w dokumencie |
+|---|---|---|---|
+| 1 | Baza danych | Cosmos DB Free Tier | 10.4 |
+| 2 | Logowanie | Login + hasło, konta zakłada Kuba, bez 2FA, sesja 30 dni bezczynności; test ciasteczek na SWA na początku Etapu 3 | 9.1 |
+| 3 | Frontend | React + Vite (SPA) zaakceptowany | 3.1 |
+| 4 | Użytkownik | Korepetytorem jest kolega Kuby; Kuba jest administratorem i właścicielem subskrypcji Azure | 4.3, 9.1 |
+| 5 | Zajęcia niezrealizowane | Decyzja o płatności za każdym razem | 6.2 |
+| 6 | Oznaczanie zajęć | Ręcznie, z przypomnieniem na dashboardzie | 6.2 |
+| 7 | Przedpłaty | Uczniowie płacą z góry za kilka zajęć; automatyczne rozliczanie z przedpłaty | 6.3 |
+| 8 | Usuwanie ucznia | Historia ma zostać: archiwizacja, a dla RODO anonimizacja z zachowaniem kwot | 5.3, 9 |
+| 9 | Automatyczna kopia zapasowa | Do rozważenia później; na start backup Cosmos + ręczny eksport JSON | 9 |
+| 10 | Stawki | Różne stawki per przedmiot (np. biologia 180 zł/h, chemia 220 zł/h) | 5.3 |
+| 11 | Cena zajęć | Zawsze ze stawki godzinowej (ręczna korekta pojedynczych zajęć zostaje jako wyjątek z wymagań) | 5.3, 6.4 |
+| 12 | Zajęcia grupowe | Nie teraz; model pozostaje „jedne zajęcia = jeden uczeń” | 5 |
+| 13 | Azure for Students | Jeszcze ok. 2 lata; plan przejścia przed końcem 2028 | 10.3 |
+| – | Kalendarz iPhone | Subskrybowany kalendarz .ics | 7.5 |
 
-**Prośba o akceptację:** proszę o akceptację tej architektury (lub uwagi) przed rozpoczęciem Etapu 2 (UX/UI). Do tego czasu nie piszę kodu aplikacji i nie tworzę żadnych zasobów w Azure.
+**Pytania otwarte (mają domyślne odpowiedzi, więc nie blokują Etapu 2):**
+
+- **A. Przedpłata a przedmiot:** czy przedpłata ucznia może pokrywać zajęcia z dowolnego przedmiotu (domyślnie tak, jedno saldo w złotówkach), czy np. „pakiet chemii” ma pokrywać tylko chemię?
+- **B. Dostęp administratora do danych:** czy Ty jako administrator masz widzieć dane uczniów i finanse kolegi? Domyślnie proponuję, że **nie**: administrator zarządza tylko kontami (zakładanie, reset hasła, blokada), a dane widzi tylko korepetytor. To lepsze dla prywatności danych uczniów.
+
+**Prośba o akceptację:** proszę o akceptację tej architektury przed rozpoczęciem Etapu 2 (UX/UI). Do tego czasu nie piszę kodu aplikacji i nie tworzę żadnych zasobów w Azure.
 
 ---
 
