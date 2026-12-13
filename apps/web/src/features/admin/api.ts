@@ -14,8 +14,7 @@ export function useUsers() {
 export function useCreateUser() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: CreateUserRequest) =>
-      api<{ user: PublicUser }>('POST', 'accounts', input),
+    mutationFn: (input: CreateUserRequest) => api<{ user: PublicUser }>('POST', 'accounts', input),
     onSuccess: () => qc.invalidateQueries({ queryKey: key }),
   });
 }
