@@ -149,6 +149,8 @@ export interface Lesson {
   /** Wystąpienie serii zmienione ręcznie: zmiany serii go nie nadpisują. */
   detached: boolean;
   notes: string | null;
+  /** Należność powstała z tych zajęć (przeprowadzone albo płatne odwołanie). */
+  chargeId: string | null;
   createdAt: string;
   updatedAt: string;
   version: string;

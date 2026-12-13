@@ -16,7 +16,8 @@ Dokumentacja projektu:
 | Logowanie, sesje, konta (administrator)            | gotowy         |
 | Uczniowie, przedmioty i stawki                     | gotowy         |
 | Kalendarz i zajęcia cykliczne                      | gotowy         |
-| Finanse, pulpit, raporty, reszta ustawień          | w kolejnych PR |
+| Należności, płatności, przedpłaty i zwroty         | gotowy         |
+| Pulpit, raporty, reszta ustawień                   | w kolejnych PR |
 
 ## Struktura
 

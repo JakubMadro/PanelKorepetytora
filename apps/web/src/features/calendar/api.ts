@@ -51,6 +51,8 @@ function useLessonMutation<A, R>(fn: (args: A) => Promise<R>) {
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: keys.all });
       await qc.invalidateQueries({ queryKey: ['series'] });
+      // status zajęć tworzy albo unieważnia należność
+      await qc.invalidateQueries({ queryKey: ['finance'] });
     },
   });
 }

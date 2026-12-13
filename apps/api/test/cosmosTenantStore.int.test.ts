@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ConflictError } from '../src/data/authTypes';
 import { CosmosTenantStore, type TenantDoc } from '../src/data/tenantStore';
 import { CalendarService } from '../src/calendar/service';
+import { FinanceService } from '../src/finance/service';
 import { StudentsService } from '../src/students/service';
 
 const endpoint = process.env.COSMOS_TEST_ENDPOINT;
@@ -126,5 +127,62 @@ describe.skipIf(!endpoint)('CosmosTenantStore (emulator)', () => {
     });
     const all = await cal.listLessons('t3', start, lessons[20]!.date);
     expect(all.map((l) => l.startTime)).toEqual(['17:00', '17:00', ...Array(19).fill('18:00')]);
+  });
+
+  it('finanse: przedpłata pokrywa zajęcia w jednej transakcji z ich statusem', async () => {
+    const now = () => new Date('2026-12-13T10:00:00Z');
+    const cal = new CalendarService({ store, students: service, now });
+    const fin = new FinanceService({ store, students: service, now });
+    cal.finance = fin;
+    const subject = await service.createSubject('t4', { name: 'Chemia', color: '#2563EB' });
+    const s = await service.createStudent(
+      't4',
+      studentInputSchema.parse({
+        firstName: 'Ola',
+        subjectRates: [{ subjectId: subject.id, hourlyRateGr: 20000, defaultLessonMinutes: 60 }],
+        startDate: '2026-09-01',
+      }),
+    );
+    const p = await fin.createPayment('t4', {
+      studentId: s.id,
+      amountGr: 30000,
+      receivedOn: '2026-12-01',
+      method: 'transfer',
+      note: null,
+      allocations: null,
+    });
+    const { lessons } = await cal.create('t4', {
+      studentId: s.id,
+      subjectId: subject.id,
+      date: '2026-12-10',
+      startTime: '17:00',
+      durationMinutes: 60,
+      priceOverrideGr: null,
+      notes: null,
+      repeat: null,
+      ignoreConflicts: false,
+    });
+    const done = await cal.setStatus('t4', lessons[0]!.id, {
+      version: lessons[0]!._etag!,
+      status: 'completed',
+      billing: null,
+      cancelledBy: null,
+      statusNote: null,
+    });
+    const [charge] = await fin.listCharges('t4', {});
+    expect(charge).toMatchObject({ id: done.chargeId, amountGr: 20000, paidGr: 20000 });
+    expect((await fin.getPayment('t4', p.id)).allocations).toEqual([
+      { chargeId: done.chargeId, amountGr: 20000 },
+    ]);
+    // nieaktualna wersja płatności: cała operacja odrzucona
+    await expect(fin.voidPayment('t4', p.id, p._etag!, null)).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+    expect(await fin.summary('t4', '2026-12-01', '2026-12-31')).toMatchObject({
+      accruedGr: 20000,
+      receivedGr: 30000,
+      creditGr: 10000,
+    });
+    expect((await fin.consistency('t4')).ok).toBe(true);
   });
 });

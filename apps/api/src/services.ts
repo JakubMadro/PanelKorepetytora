@@ -3,12 +3,14 @@ import { CosmosAuthStore } from './data/cosmosAuthStore';
 import { getContainer } from './data/cosmos';
 import { CosmosTenantStore, type TenantStore } from './data/tenantStore';
 import { CalendarService } from './calendar/service';
+import { FinanceService } from './finance/service';
 import { StudentsService } from './students/service';
 
 let authService: AuthService | undefined;
 let tenantStore: TenantStore | undefined;
 let studentsService: StudentsService | undefined;
 let calendarService: CalendarService | undefined;
+let financeService: FinanceService | undefined;
 
 export function getAuthService(): AuthService {
   authService ??= new AuthService({ store: new CosmosAuthStore(getContainer('auth')) });
@@ -28,12 +30,18 @@ function wire(store: TenantStore, now?: () => Date) {
     students: studentsService,
     ...(now ? { now } : {}),
   });
+  const finance = new FinanceService({ store, students: studentsService, ...(now ? { now } : {}) });
+  calendar.finance = finance;
   studentsService.hooks = {
     ratesChanged: (tenantId, student, subjectIds) =>
       calendar.repriceForStudent(tenantId, student, subjectIds),
-    anonymized: (tenantId, studentId) => calendar.clearNotesForStudent(tenantId, studentId),
+    anonymized: async (tenantId, studentId) => {
+      await calendar.clearNotesForStudent(tenantId, studentId);
+      await finance.clearNotesForStudent(tenantId, studentId);
+    },
   };
   calendarService = calendar;
+  financeService = finance;
 }
 
 export function getStudentsService(): StudentsService {
@@ -44,6 +52,11 @@ export function getStudentsService(): StudentsService {
 export function getCalendarService(): CalendarService {
   if (!calendarService) wire(getTenantStore());
   return calendarService!;
+}
+
+export function getFinanceService(): FinanceService {
+  if (!financeService) wire(getTenantStore());
+  return financeService!;
 }
 
 /** Tylko dla testów: podmiana serwisów (np. na magazyny w pamięci). */

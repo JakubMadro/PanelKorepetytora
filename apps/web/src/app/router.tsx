@@ -13,6 +13,7 @@ import { useMe } from '@/features/auth/api';
 import { ForcedPasswordChangePage } from '@/features/auth/ForcedPasswordChangePage';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { CALENDAR_VIEWS } from '@/features/calendar/views';
+import { FINANCE_TABS, FinancePage } from '@/features/finance/FinancePage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 import { StudentPage } from '@/features/students/StudentPage';
 import { StudentsPage } from '@/features/students/StudentsPage';
@@ -100,6 +101,22 @@ const calendarRoute = createRoute({
     lazyRouteComponent(() => import('@/features/calendar/CalendarPage'), 'CalendarPage'),
   ),
 });
+const financeSearchSchema = z.object({
+  zakladka: z.enum(FINANCE_TABS).catch('naleznosci'),
+  pokaz: z.enum(['otwarte', 'miesiac']).catch('otwarte'),
+  miesiac: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+    .optional()
+    .catch(undefined),
+  uczen: z.string().uuid().optional().catch(undefined),
+});
+const financeRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/finanse',
+  validateSearch: financeSearchSchema,
+  component: only('owner', FinancePage),
+});
 const settingsRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: '/ustawienia',
@@ -116,6 +133,7 @@ const routeTree = rootRoute.addChildren([
     studentsRoute,
     studentRoute,
     calendarRoute,
+    financeRoute,
     settingsRoute,
   ]),
 ]);

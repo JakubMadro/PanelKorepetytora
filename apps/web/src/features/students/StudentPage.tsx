@@ -11,6 +11,8 @@ import { Card, CardTitle } from '@/components/ui/card';
 import { SidePanel } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { useCharges, usePayments } from '@/features/finance/api';
+import { FinancePanel, type FinancePanelState } from '@/features/finance/FinancePanel';
 import { ApiRequestError } from '@/lib/api';
 import { useAnonymize, useSetArchived, useStudent, useSubjects } from './api';
 import { StudentForm } from './StudentForm';
@@ -27,6 +29,7 @@ export function StudentPage() {
   const [anonymizing, setAnonymizing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [panel, setPanel] = useState<FinancePanelState>(null);
   const subjectById = useMemo(
     () => new Map((subjects.data ?? []).map((s) => [s.id, s])),
     [subjects.data],
@@ -100,6 +103,8 @@ export function StudentPage() {
       )}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_1fr]">
+        <BalanceCard studentId={s.id} locked={locked} onPanel={setPanel} />
+
         <Card>
           <CardTitle>{t('students.rates')}</CardTitle>
           <ul className="m-0 flex list-none flex-col gap-3 p-0">
@@ -208,6 +213,7 @@ export function StudentPage() {
         </details>
       )}
 
+      <FinancePanel state={panel} onClose={() => setPanel(null)} onDone={setNotice} />
       <SidePanel open={editing} onOpenChange={setEditing} title={t('students.edit')} wide>
         <StudentForm
           student={s}
@@ -225,6 +231,64 @@ export function StudentPage() {
         <AnonymizeForm student={s} onDone={() => setAnonymizing(false)} />
       </SidePanel>
     </div>
+  );
+}
+
+/** Zaległość i przedpłata ucznia (stan na dziś) z szybką płatnością. */
+function BalanceCard({
+  studentId,
+  locked,
+  onPanel,
+}: {
+  studentId: string;
+  locked: boolean;
+  onPanel: (p: FinancePanelState) => void;
+}) {
+  const { t } = useTranslation();
+  const charges = useCharges({ studentId });
+  const payments = usePayments({ studentId });
+  const debt = (charges.data ?? [])
+    .filter((c) => !c.voidedAt)
+    .reduce((sum, c) => sum + c.amountGr - c.paidGr, 0);
+  const credit = (payments.data?.payments ?? []).reduce((sum, p) => sum + p.unallocatedGr, 0);
+  const ready = charges.isSuccess && payments.isSuccess;
+  return (
+    <Card>
+      <div className="flex items-center justify-between gap-2">
+        <CardTitle>{t('finance.balance')}</CardTitle>
+        <Link
+          to="/finanse"
+          search={{ zakladka: 'naleznosci', pokaz: 'otwarte', uczen: studentId }}
+          className="text-xs text-accent-text hover:underline"
+        >
+          {t('finance.seeInFinance')}
+        </Link>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="flex flex-col">
+          <span className="text-xs text-muted">{t('finance.balanceDebt')}</span>
+          <span className={`text-lg font-semibold tabular ${debt > 0 ? 'text-danger-fg' : ''}`}>
+            {ready ? formatPLN(debt) : '…'}
+          </span>
+        </div>
+        <div className="flex flex-col">
+          <span className="text-xs text-muted">{t('finance.balanceCredit')}</span>
+          <span className="text-lg font-semibold tabular">{ready ? formatPLN(credit) : '…'}</span>
+        </div>
+      </div>
+      {!locked && (
+        <div className="flex flex-wrap gap-2">
+          <Button variant="primary" onClick={() => onPanel({ kind: 'pay', studentId })}>
+            {t('finance.addPayment')}
+          </Button>
+          {credit > 0 && (
+            <Button onClick={() => onPanel({ kind: 'refund', studentId, creditGr: credit })}>
+              {t('finance.refundAction')}
+            </Button>
+          )}
+        </div>
+      )}
+    </Card>
   );
 }
 

@@ -9,6 +9,7 @@ import {
   Sun,
   UserRound,
   Users,
+  Wallet,
   type LucideIcon,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -30,6 +31,7 @@ function navFor(user: PublicUser, t: (k: string) => string): NavItem[] {
     items.push(
       { to: '/kalendarz', label: t('nav.calendar'), icon: CalendarDays },
       { to: '/uczniowie', label: t('nav.students'), icon: GraduationCap },
+      { to: '/finanse', label: t('nav.finance'), icon: Wallet },
       { to: '/ustawienia', label: t('nav.settings'), icon: Settings },
     );
   }
