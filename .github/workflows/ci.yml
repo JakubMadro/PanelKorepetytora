@@ -35,6 +35,8 @@ jobs:
         run: pnpm lint && pnpm format:check
       - name: Typy
         run: pnpm typecheck
+      - name: Infrastruktura (Bicep)
+        run: az bicep build --file infra/main.bicep --stdout > /dev/null
       - name: Czekaj na emulator Cosmos DB
         run: |
           for i in $(seq 1 60); do

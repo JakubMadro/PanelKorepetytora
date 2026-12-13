@@ -13,6 +13,7 @@
     "create-admin": "tsx scripts/create-user.ts --role admin",
     "create-user": "tsx scripts/create-user.ts",
     "measure:db": "tsx scripts/measure-db.ts",
+    "smoke": "tsx scripts/smoke.ts",
     "dev": "tsx watch scripts/dev-server.ts"
   },
   "dependencies": {

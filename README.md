@@ -87,5 +87,8 @@ CI (GitHub Actions) uruchamia to wszystko przy każdym pull requeście, razem z 
 
 ## Wdrożenie na Azure
 
-Instrukcja wdrożenia (Static Web Apps Free + Cosmos DB Free Tier, GitHub Actions) powstanie w Etapie 5.
+Instrukcja krok po kroku: [docs/ETAP5-wdrozenie.md](docs/ETAP5-wdrozenie.md). Infrastruktura jest opisana
+w `infra/main.bicep` (Static Web Apps Free, Cosmos DB Free Tier z limitem 1000 RU/s na konto, budżet
+z alertami, Azure Policy dopuszczająca tylko te zasoby). Wdrożenie robi `.github/workflows/deploy.yml`
+po każdym udanym CI na `main`; po wdrożeniu `pnpm --filter @panel/api smoke <adres>` sprawdza aplikację.
 Nie twórz żadnych zasobów Azure poza opisanymi w dokumentacji: wszystkie mają darmowe limity.
