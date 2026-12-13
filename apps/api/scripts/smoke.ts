@@ -37,13 +37,38 @@ check(spa.ok, 'odświeżenie podstrony (/kalendarz) zwraca aplikację', String(s
 const builtIn = await fetch(`${base}/.auth/login/github`, { redirect: 'manual' });
 check(builtIn.status === 404, 'wbudowane logowanie SWA wyłączone', String(builtIn.status));
 
-const health = (await (await fetch(`${base}/api/health`)).json()) as { ipHeader?: string };
-check(health.ipHeader !== undefined, 'API odpowiada');
-check(
-  health.ipHeader === 'x-azure-clientip',
-  'adres klienta z nagłówka platformy',
-  health.ipHeader ?? 'brak',
-);
+// Adres klienta: które nagłówki ustawia platforma, a które może podrobić klient.
+type IpShape = Record<string, boolean[]>;
+const ipShape = async (headers: Record<string, string> = {}) =>
+  ((await (await fetch(`${base}/api/health`, { headers })).json()) as { ip?: IpShape }).ip;
+const plain = await ipShape();
+check(plain !== undefined, 'API odpowiada');
+const spoofed = await ipShape({
+  'x-forwarded-for': '198.51.100.1',
+  'x-azure-clientip': '198.51.100.2',
+  'x-azure-socketip': '198.51.100.3',
+  'x-client-ip': '198.51.100.4',
+});
+const trusted: string[] = [];
+console.log('  nagłówki IP (bez podróbki / z podróbką):');
+for (const name of ['x-azure-socketip', 'x-azure-clientip', 'x-client-ip', 'x-forwarded-for']) {
+  const a = plain?.[name];
+  const b = spoofed?.[name];
+  let verdict: string;
+  if (!a) verdict = 'platforma go nie ustawia';
+  else if (!b) verdict = 'platforma usuwa podróbkę, ale nagłówek znika';
+  else if (b.every((x) => !x)) {
+    verdict = 'platforma nadpisuje podróbkę: wiarygodny';
+    trusted.push(name);
+  } else if (b.at(-1) === false) {
+    verdict = 'platforma dopisuje prawdziwy adres na końcu: wiarygodna ostatnia pozycja';
+    trusted.push(`${name} (ostatnia pozycja)`);
+  } else verdict = 'klient może go podrobić: NIEWIARYGODNY';
+  console.log(
+    `    ${name}: ${JSON.stringify(a ?? null)} / ${JSON.stringify(b ?? null)} → ${verdict}`,
+  );
+}
+check(trusted.length > 0, 'jest wiarygodne źródło adresu klienta', trusted.join(', ') || 'brak');
 
 const json = { 'content-type': 'application/json', origin: base };
 const res = await fetch(`${base}/api/auth/login`, {
