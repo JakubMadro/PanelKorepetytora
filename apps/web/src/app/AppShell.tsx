@@ -3,6 +3,7 @@ import { Link, Navigate, Outlet, useNavigate } from '@tanstack/react-router';
 import {
   CalendarDays,
   GraduationCap,
+  LayoutDashboard,
   LogOut,
   Moon,
   Settings,
@@ -29,6 +30,7 @@ function navFor(user: PublicUser, t: (k: string) => string): NavItem[] {
   if (user.role === 'admin') items.push({ to: '/uzytkownicy', label: t('nav.users'), icon: Users });
   if (user.role === 'owner') {
     items.push(
+      { to: '/', label: t('nav.dashboard'), icon: LayoutDashboard },
       { to: '/kalendarz', label: t('nav.calendar'), icon: CalendarDays },
       { to: '/uczniowie', label: t('nav.students'), icon: GraduationCap },
       { to: '/finanse', label: t('nav.finance'), icon: Wallet },
@@ -83,7 +85,13 @@ export function AppShell() {
         </div>
         <nav aria-label={t('nav.main')} className="flex flex-col gap-0.5">
           {items.map(({ to, label, icon: Icon }) => (
-            <Link key={to} to={to} className={linkClass} activeProps={{ className: activeClass }}>
+            <Link
+              key={to}
+              to={to}
+              className={linkClass}
+              activeProps={{ className: activeClass }}
+              activeOptions={{ exact: to === '/' }}
+            >
               <Icon size={16} aria-hidden />
               {label}
             </Link>

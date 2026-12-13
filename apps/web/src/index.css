@@ -23,6 +23,10 @@
   --danger-fg: #9f1239;
   --ok-bg: #ccfbf1;
   --ok-fg: #115e59;
+  /* Wykresy: kolory sprawdzone walidatorem palety (daltonizm, kontrast). */
+  --chart-1: #4f46e5;
+  --chart-2: #00b894;
+  --chart-grid: #ececef;
 }
 .dark {
   --bg: #0b0b0f;
@@ -43,6 +47,9 @@
   --danger-fg: #fda4af;
   --ok-bg: #0f2a27;
   --ok-fg: #5eead4;
+  --chart-1: #818cf8;
+  --chart-2: #00a888;
+  --chart-grid: #2a2a33;
 }
 
 @theme inline {
