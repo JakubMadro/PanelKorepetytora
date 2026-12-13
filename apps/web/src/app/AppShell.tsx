@@ -1,6 +1,15 @@
 import type { PublicUser } from '@panel/contracts';
 import { Link, Navigate, Outlet, useNavigate } from '@tanstack/react-router';
-import { LogOut, Moon, Sun, UserRound, Users, type LucideIcon } from 'lucide-react';
+import {
+  GraduationCap,
+  LogOut,
+  Moon,
+  Settings,
+  Sun,
+  UserRound,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLogout, useMe } from '@/features/auth/api';
 import { useTheme } from '@/lib/theme';
@@ -16,6 +25,12 @@ interface NavItem {
 function navFor(user: PublicUser, t: (k: string) => string): NavItem[] {
   const items: NavItem[] = [];
   if (user.role === 'admin') items.push({ to: '/uzytkownicy', label: t('nav.users'), icon: Users });
+  if (user.role === 'owner') {
+    items.push(
+      { to: '/uczniowie', label: t('nav.students'), icon: GraduationCap },
+      { to: '/ustawienia', label: t('nav.settings'), icon: Settings },
+    );
+  }
   items.push({ to: '/konto', label: t('nav.account'), icon: UserRound });
   return items;
 }

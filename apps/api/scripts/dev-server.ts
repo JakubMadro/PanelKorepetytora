@@ -10,12 +10,10 @@ import { loadEnv } from './env';
 
 loadEnv();
 const { HttpRequest, InvocationContext } = functions;
-const { healthRoutes } = await import('../src/functions/health');
-const { authRoutes } = await import('../src/functions/auth');
-const { adminRoutes } = await import('../src/functions/admin');
+const { allRoutes } = await import('../src/routes');
 const { handleRequest } = await import('../src/http/route');
 
-const routes = [...healthRoutes, ...authRoutes, ...adminRoutes].map((r) => ({
+const routes = allRoutes.map((r) => ({
   ...r,
   regex: new RegExp(
     '^/api/' + r.route.replace(/\{(\w+)\}/g, (_m, name: string) => `(?<${name}>[^/]+)`) + '$',
