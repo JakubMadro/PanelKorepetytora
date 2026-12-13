@@ -2,7 +2,7 @@
 
 > Status: **propozycja do akceptacji**. Ten dokument nie zawiera kodu i niczego nie tworzy w Azure.
 > Data weryfikacji limitów Azure: 12.12.2026 (źródła na końcu dokumentu).
-> Aktualizacja 13.12.2026: logowanie zmienione na własne konta (login + hasło), sekcja 9.1.
+> Aktualizacja 13.12.2026: logowanie zmienione na własne konta (login + hasło), sekcja 9.1; dodany subskrybowany kalendarz dla iPhone'a, sekcja 7.5.
 
 ## Spis treści
 
@@ -86,9 +86,10 @@ Najważniejsza decyzja do podjęcia to wybór bazy danych (Cosmos DB czy Azure S
 | Dane z API | **TanStack Query** | Cache, odświeżanie, optymistyczne aktualizacje, obsługa błędów i ponowień (ważne przy zimnym starcie API). |
 | UI | **Tailwind CSS v4 + shadcn/ui** (Radix) | Nowoczesny, minimalistyczny wygląd w stylu Linear/Stripe, pełna kontrola nad kodem komponentów, dostępność (a11y) z Radix, łatwy jasny/ciemny motyw. |
 | Wykresy | **Recharts** (przez komponenty chart z shadcn/ui) | Interaktywne tooltipy, spójne z motywem, wystarczające dla wykresów miesięcznych i porównań. |
-| Kalendarz | **FullCalendar** (wersja standardowa, licencja MIT) | Gotowe widoki dzień/tydzień/miesiąc, przeciąganie zajęć, polska lokalizacja. Płatne wtyczki „premium” (widoki zasobów) nie są potrzebne. |
+| Kalendarz w aplikacji | **FullCalendar** (wersja standardowa, licencja MIT) | Gotowe widoki dzień/tydzień/miesiąc, przeciąganie zajęć, polska lokalizacja. Płatne wtyczki „premium” (widoki zasobów) nie są potrzebne. |
 | Formularze | **React Hook Form + Zod** | Te same schematy Zod walidują dane w przeglądarce i w API. |
 | Daty | **date-fns + @date-fns/tz** | Operacje na czasie lokalnym Europe/Warsaw, format DD.MM.YYYY. |
+| Kalendarz iPhone (.ics) | **ical-generator** (MIT) | Generowanie subskrybowanego kalendarza iCalendar (RFC 5545), sekcja 7.5. |
 | Cykliczność | **rrule** (RFC 5545) | Standardowy zapis reguł („co tydzień we wtorek”), znany z kalendarzy Google/Outlook. |
 | i18n | **i18next + react-i18next** | Teksty w plikach `pl.json`; kolejne języki to nowy plik. Kwoty i daty przez `Intl` z locale `pl-PL`. |
 | Animacje | **Motion** (dawniej Framer Motion), oszczędnie | Subtelne przejścia; respektuje `prefers-reduced-motion`. |
@@ -177,7 +178,7 @@ Jedna baza `panel` z **przepustowością współdzieloną 1000 RU/s** (cała dar
 | Kontener | Klucz partycji | Zawartość | Po co osobno |
 |---|---|---|---|
 | `tenantData` | `/tenantId` | Wszystkie dane biznesowe najemcy (uczniowie, zajęcia, serie, należności, płatności, aktywności, ustawienia) | Wszystkie dane jednego korepetytora w jednej partycji logicznej → **transakcje atomowe** (TransactionalBatch) między płatnością a należnościami |
-| `auth` | `/pk` | Konta użytkowników (`pk = user:<login>`), sesje (`pk = session:<hash tokenu>`), liczniki nieudanych logowań (`pk = throttle:<klucz>`). Włączony TTL, więc wygasłe sesje i liczniki usuwają się same | Dane logowania oddzielone od danych biznesowych; login jako klucz partycji gwarantuje unikalność nazwy użytkownika |
+| `auth` | `/pk` | Konta użytkowników (`pk = user:<login>`), sesje (`pk = session:<hash tokenu>`), liczniki nieudanych logowań (`pk = throttle:<klucz>`), tokeny kalendarza iPhone (`pk = calfeed:<hash tokenu>`). Włączony TTL, więc wygasłe sesje i liczniki usuwają się same | Dane logowania oddzielone od danych biznesowych; login jako klucz partycji gwarantuje unikalność nazwy użytkownika |
 
 Każdy dokument w `tenantData` ma pole `type` (`student`, `lesson`, `series`, `charge`, `payment`, `activity`, `subject`, `settings`), `id` (UUID v7, sortowalny w czasie), `createdAt`, `updatedAt`, `_etag` (współbieżność optymistyczna).
 
@@ -400,6 +401,27 @@ Zajęcia przeszłe i te z należnościami nigdy nie są zmieniane automatycznie.
 
 Przy zapisie (i podglądzie w formularzu) API sprawdza nakładanie się przedziałów `[startsAt, endsAt)` z innymi zajęciami `planned`/`completed` w tym samym dniu. Konflikt to **ostrzeżenie z listą kolidujących zajęć**, które użytkownik może świadomie zignorować (np. zajęcia grupowe). Przy tworzeniu serii pokazujemy wszystkie kolizje w horyzoncie.
 
+### 7.5 Subskrybowany kalendarz dla iPhone'a (iCal / .ics)
+
+Nowe wymaganie (13.12.2026): zajęcia mają być widoczne w aplikacji Kalendarz na iPhonie (i w każdym innym kalendarzu: Google, Outlook, macOS) jako **kalendarz subskrybowany**, tylko do odczytu.
+
+**Jak działa**
+- W Ustawieniach aplikacji przycisk „Podłącz do kalendarza iPhone”: generuje prywatny adres `webcal://<domena>/api/calendar/<token>.ics` i pokazuje go jako link oraz kod QR. Na iPhonie kliknięcie linku otwiera „Subskrybuj kalendarz”. Ręcznie: Ustawienia → Kalendarz → Konta → Dodaj konto → Inne → Dodaj subskrybowany kalendarz.
+- iPhone nie wysyła ciasteczek sesji, dlatego dostęp daje **sekretny token w adresie** (256 bitów, losowy). W bazie trzymamy tylko jego hash (dokument `calendarFeed` w kontenerze `auth`), więc wyciek bazy nie ujawnia działającego adresu.
+- **Unieważnienie**: przycisk „Wygeneruj nowy adres” unieważnia stary od razu (np. gdy telefon zginie albo link wycieknie). Wyłączenie konta użytkownika wyłącza też jego kalendarz.
+- Endpoint jest jedynym publicznym endpointem z danymi: tylko odczyt, tylko zajęcia, limit zapytań, odpowiedź `404` dla złego tokenu (bez zdradzania, czy istnieje).
+
+**Zawartość kalendarza**
+- Zajęcia z okresu od 30 dni wstecz do 120 dni naprzód (wystąpienia serii są materializowane, więc są w pliku; endpoint dogenerowuje horyzont jak każdy inny widok).
+- Każde wydarzenie: stały `UID` (id zajęć), czas z `TZID=Europe/Warsaw` (poprawnie po zmianie czasu), tytuł np. „Matematyka: Anna K.”, czas trwania, notatka (opcjonalnie). Odwołane zajęcia mają `STATUS:CANCELLED`, więc znikają lub są przekreślone zamiast wisieć w kalendarzu. Zmiany godziny aktualizują istniejące wydarzenie (ten sam `UID`, nowy `SEQUENCE`/`LAST-MODIFIED`).
+- **Prywatność**: domyślnie tylko imię i inicjał nazwiska, bez telefonów, kwot i notatek o uczniach. Opcja w ustawieniach: pełne nazwisko / notatki. Uwaga: jeśli subskrypcja jest dodana przez iCloud, plik pobierają serwery Apple, a nie sam telefon.
+
+**Ograniczenia, które trzeba znać**
+- **Częstotliwość odświeżania ustala iPhone**, nie aplikacja. Zwykle od kilkunastu minut do kilku godzin (ustawienie „Pobieranie danych” w iOS). Podajemy podpowiedź `REFRESH-INTERVAL`/`X-PUBLISHED-TTL` (np. 1 h), ale iOS może ją zignorować. Zmiana dodana w panelu nie pojawi się w telefonie natychmiast.
+- Kalendarz jest **tylko do odczytu**: zajęć nie edytuje się w iPhonie, tylko w aplikacji.
+
+**Koszt**: każde pobranie to jedno zapytanie w partycji tenanta (kilka–kilkadziesiąt RU). Nawet przy odświeżaniu co 5 minut to pomijalne wobec 1000 RU/s. Odpowiedź ma nagłówki `ETag`/`Last-Modified`, żeby niezmieniony kalendarz nie był przesyłany ponownie. Koszt pozostaje 0 zł.
+
 ---
 
 ## 8. Przepływ danych
@@ -464,7 +486,7 @@ flowchart LR
 |---|---|
 | Logowanie | **Własne logowanie: login + hasło**, realizowane w API (`/api/auth/login`, `/logout`, `/me`, `/change-password`). Szczegóły w 9.1. Wbudowane logowanie SWA (`/.auth/*`) jest wyłączone regułami `404`. |
 | Kto może wejść | Tylko konta założone przez administratora. **Brak publicznej rejestracji.** Pierwsze konto administratora tworzy jednorazowy skrypt uruchamiany lokalnie (`pnpm create-admin`) bezpośrednio na bazie, więc w API nie istnieje żaden „otwarty” endpoint zakładania kont. |
-| Ochrona endpointów | Każdy endpoint poza `/api/auth/login` wymaga ważnej sesji (middleware), a endpointy administracyjne roli `admin`. Frontend jest statyczny i nie zawiera danych, więc może być publiczny; wszystkie dane idą wyłącznie przez chronione API. |
+| Ochrona endpointów | Każdy endpoint poza `/api/auth/login` i kalendarzem `.ics` (chronionym sekretnym tokenem, sekcja 7.5) wymaga ważnej sesji (middleware), a endpointy administracyjne roli `admin`. Frontend jest statyczny i nie zawiera danych, więc może być publiczny; wszystkie dane idą wyłącznie przez chronione API. |
 | Sesja | Losowy token 256-bit w ciasteczku `__Host-session` (`HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/`, bez `Domain`). W bazie tylko hash tokenu. Wygasanie po bezczynności i bezwzględne, wylogowanie unieważnia sesję po stronie serwera. Brak tokenów w `localStorage`. |
 | Walidacja | Zod na każdym wejściu API (typy, zakresy, długości tekstu, formaty e-mail/telefonu, kwoty całkowite > 0). Frontend waliduje tylko dla wygody. |
 | SQL/NoSQL injection | Wyłącznie zapytania parametryzowane SDK; brak sklejania zapytań z tekstu użytkownika. |
@@ -499,7 +521,7 @@ flowchart LR
 
 **Sesja**
 - Po zalogowaniu: losowy token 32 bajty, w bazie tylko jego SHA-256. Ciasteczko `__Host-session`: `HttpOnly; Secure; SameSite=Strict; Path=/`, bez `Domain`, z rozsądnym `Max-Age` (bardzo długie bywa odrzucane przez platformę).
-- Wygasanie: po bezczynności (np. 12 h; 30 dni z „zapamiętaj mnie”) i bezwzględnie (np. 90 dni). Sesje usuwa automatycznie TTL w Cosmos.
+- Wygasanie (decyzja Kuby): **7 dni bezczynności** z przesuwaniem przy każdym użyciu, więc codzienne korzystanie nie wylogowuje; dodatkowo limit bezwzględny 30 dni, po którym trzeba zalogować się ponownie. Sesje usuwa automatycznie TTL w Cosmos.
 - Zmiana hasła i reset przez administratora unieważniają pozostałe sesje. Nowy token po zalogowaniu (ochrona przed „session fixation”).
 - Wybieram sesje w bazie zamiast JWT, bo dają natychmiastowe wylogowanie i blokadę konta; koszt to jeden odczyt ~1 RU na żądanie, czyli nic przy limicie 1000 RU/s.
 
@@ -532,7 +554,7 @@ flowchart LR
 |---|---|---|---|
 | Transfer SWA | ~3 MB pierwsze wejście, potem cache; ~200 wejść/mies. → < 1 GB | 100 GB | < 1% |
 | Rozmiar aplikacji | ~5–10 MB | 250 MB | ~4% |
-| Wywołania API | ~10 000/mies. | brak twardego limitu w Free | n/d |
+| Wywołania API | ~10 000/mies. (+ pobrania kalendarza iPhone, np. ~1500/mies. przy odświeżaniu co pół godziny) | brak twardego limitu w Free | n/d |
 | Cosmos RU | odczyt dashboardu ~20–80 RU, zapis płatności z alokacjami ~30–100 RU; szczyt kilkaset RU/s przez ułamek sekundy | 1000 RU/s | szczytowo < 30% |
 | Cosmos magazyn | ~5 MB/rok | 25 GB | ~0% |
 
@@ -590,7 +612,7 @@ Jeśli wolisz relacyjną bazę mimo usypiania, wariant B jest w pełni wykonalny
 | Zmiana warunków darmowych planów przez Microsoft | Niskie/średnie | Wysoki | Monitoring ogłoszeń, eksport danych, warstwa repozytoriów pozwalająca zmienić bazę |
 | Brak SLA w SWA Free | Niskie | Średni | Akceptowalne dla jednego użytkownika; plan Standard ~9 USD/mies. tylko za Twoją zgodą |
 | Zimny start funkcji (kilka sekund po dłuższej przerwie) | Wysokie | Niski | Szkielety ładowania (skeleton UI), cache TanStack Query, lekki bundle API |
-| Własne logowanie to więcej odpowiedzialności (hasła, sesje, zgadywanie haseł) | Średnie | Wysoki | Sprawdzone biblioteki (Argon2id), brak publicznej rejestracji, limity prób, testy bezpieczeństwa logowania, opcjonalnie 2FA (TOTP) później |
+| Własne logowanie to więcej odpowiedzialności (hasła, sesje, zgadywanie haseł) | Średnie | Wysoki | Sprawdzone biblioteki (Argon2id), brak publicznej rejestracji, limity prób, testy bezpieczeństwa logowania, 2FA świadomie pominięte (decyzja Kuby), do dodania w przyszłości bez zmian w modelu |
 | **Platforma SWA a ciasteczka z API**: na GitHubie są zgłoszenia (Azure/static-web-apps #760), że wdrożone SWA gubi `Set-Cookie` z atrybutem `SameSite` lub `Domain`; SWA potrafi też nadpisywać nagłówek `Authorization` | Średnie | Wysoki | **Test na początku Etapu 3** (sekcja 9.1): jeśli ciasteczko z `SameSite` nie przejdzie, wariant zapasowy opisany w 9.1. Nie używamy nagłówka `Authorization`. |
 | Błąd w logice finansowej | Średnie | Wysoki | Logika w czystej domenie, testy jednostkowe niezmienników, testy właściwości (property-based) alokacji, raport spójności, brak fizycznego usuwania płatności |
 | Brak relacyjnych ograniczeń w Cosmos | Średnie | Średni | Jak wyżej; transakcje w partycji; `_etag` |
@@ -628,7 +650,7 @@ Limity Cloudflare i Vercel zweryfikuję dokładnie dopiero, jeśli wybierzesz t�
 
 **Decyzje architektoniczne:**
 1. **Baza danych**: akceptujesz Cosmos DB Free Tier (rekomendacja), czy wolisz Azure SQL (relacyjna, ale usypiana, z miesięcznym budżetem czasu)?
-2. **Logowanie**: ustalone, login + hasło, konta zakładasz Ty (sekcja 9.1). Doprecyzuj: (a) czy chcesz od razu opcjonalne 2FA (kod z aplikacji typu Google Authenticator), czy później? (b) jak długo ma trwać sesja na zaufanym urządzeniu (proponuję 30 dni z „zapamiętaj mnie”, inaczej 12 h)? (c) czy możesz zgodzić się na utworzenie **darmowego** zasobu Static Web Apps Free na początku Etapu 3, żeby sprawdzić działanie ciasteczek na prawdziwej platformie?
+2. **Logowanie**: ustalone. Login + hasło, konta zakładasz Ty, bez 2FA, sesja 7 dni bezczynności (maks. 30 dni). Test ciasteczek na prawdziwym SWA robimy na początku Etapu 3.
 3. **Frontend**: akceptujesz React + Vite (SPA) zamiast Next.js, z uzasadnieniem z sekcji 3.4?
 
 **Kontekst i dane:**
@@ -652,6 +674,7 @@ Limity Cloudflare i Vercel zweryfikuję dokładnie dopiero, jeśli wybierzesz t�
 Limity zweryfikowane 12.12.2026:
 
 - Azure Static Web Apps: [limity (quotas)](https://learn.microsoft.com/azure/static-web-apps/quotas), [plany Free/Standard](https://learn.microsoft.com/azure/static-web-apps/plans), [API: przegląd](https://learn.microsoft.com/azure/static-web-apps/apis-overview), [zarządzane funkcje](https://learn.microsoft.com/azure/static-web-apps/apis-functions), [obsługiwane środowiska uruchomieniowe](https://learn.microsoft.com/azure/static-web-apps/languages-runtimes), [uwierzytelnianie](https://learn.microsoft.com/azure/static-web-apps/authentication-authorization), [ograniczanie dostawcy Entra ID (Q&A)](https://learn.microsoft.com/en-us/answers/questions/1418104/how-can-you-limit-which-tenant-authentication-is-a), [wycofanie „database connections”](https://mc.merill.net/message/AZ500848)
+- Kalendarz iCalendar: [RFC 5545](https://www.rfc-editor.org/rfc/rfc5545), [RFC 7986 (REFRESH-INTERVAL)](https://www.rfc-editor.org/rfc/rfc7986)
 - Własne logowanie: [zgłoszenie: SWA gubi ciasteczka z `SameSite`/`Domain` (Azure/static-web-apps #760)](https://github.com/Azure/static-web-apps/issues/760), [zarządzane Functions SWA: wbudowane Easy Auth nie do wyłączenia (Q&A)](https://learn.microsoft.com/en-us/answers/questions/5658836/static-web-app-with-managed-function-cant-turn-off), [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
 - Azure Functions: [cennik i darmowe granty](https://azure.microsoft.com/pricing/details/functions/), [Flex Consumption](https://learn.microsoft.com/azure/azure-functions/flex-consumption-plan), [plan Consumption i wycofanie Linux Consumption](https://learn.microsoft.com/azure/azure-functions/consumption-plan)
 - Azure Cosmos DB: [Free Tier](https://learn.microsoft.com/azure/cosmos-db/free-tier), [backup ciągły](https://learn.microsoft.com/azure/cosmos-db/continuous-backup-restore-introduction)
