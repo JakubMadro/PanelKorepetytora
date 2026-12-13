@@ -1,6 +1,6 @@
 # Panel Korepetytora: Etap 2, projekt UX/UI
 
-> Status: **propozycja do akceptacji**. Bez kodu aplikacji.
+> Status: **zaakceptowany 13.12.2026** (odpowiedzi w sekcji 11). Bez kodu aplikacji.
 > Makiety (klikalny prototyp, dane przykładowe): [Panel korepetytora: projekt UX/UI](https://claude.ai/artifact/NavPB3wbPMA214JEe3bTA2)
 > Podstawa: [Etap 1: architektura](./ETAP1-architektura.md).
 
@@ -138,7 +138,7 @@ Prosty ekran: login, hasło, „Zaloguj”. Bez rejestracji i bez „Zapomniałe
 - Pulpit skrócony do 4 kart (2×2), przypomnienia o statusach i listy **Dziś** z dużymi przyciskami „Przeprowadzone” / „Odwołane…” (cel dotyku ≥ 44 px). W makiecie „Przeprowadzone” można przełączyć.
 - Panele boczne stają się arkuszami od dołu; tabele zmieniają się w listy kart.
 - Formularze z odpowiednimi klawiaturami (`inputmode="decimal"` dla kwot, `tel` dla telefonu).
-- Aplikację można dodać do ekranu głównego (manifest PWA: ikona, nazwa, pełny ekran). Bez trybu offline w pierwszej wersji.
+- Aplikacja działa w przeglądarce telefonu, **bez instalacji** (decyzja Kuby: brak PWA i trybu offline).
 
 ## 7. Stany i komunikaty
 
@@ -168,11 +168,11 @@ Kontrast WCAG AA w obu motywach, pełna obsługa klawiatury (fokus widoczny, pan
 - Makiety pokazują kluczowe ekrany. Lista uczniów, ustawienia i logowanie są opisane wyżej i powstaną w tym samym stylu w Etapie 3.
 - Imię korepetytora „Marek Nowak” jest wymyślone na potrzeby makiet.
 
-## 11. Pytania do Ciebie
+## 11. Decyzje (13.12.2026)
 
-1. Czy kolejność i zawartość pulpitu odpowiada temu, co Twój kolega chce widzieć najpierw? Czy coś usunąć lub dodać?
-2. Godziny widoczne w kalendarzu: czy 8:00–21:00 jest dobre, czy kolega prowadzi zajęcia też wcześniej/później lub w weekendy rano?
-3. Kolor akcentu (indygo) i ogólny styl: akceptujesz, czy wolisz inny kolor przewodni?
-4. Czy instalacja na ekranie telefonu (PWA) jest przydatna, skoro i tak będzie subskrybowany kalendarz?
+1. Zawartość i kolejność pulpitu: zaakceptowane.
+2. Godziny w kalendarzu 8:00–21:00 (konfigurowalne): zaakceptowane.
+3. Akcent indygo i styl: zaakceptowane.
+4. Bez instalacji na telefonie (bez PWA); aplikacja ma być w pełni wygodna w przeglądarce telefonu.
 
-**Prośba o akceptację:** proszę o akceptację projektu UX/UI (lub uwagi do makiet, można je zostawiać jako komentarze bezpośrednio na makietach) przed rozpoczęciem Etapu 3 (implementacja).
+Etap 2 zaakceptowany; kolejny krok to Etap 3 (implementacja).
