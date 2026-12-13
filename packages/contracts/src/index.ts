@@ -4,3 +4,4 @@ export * from './students';
 export * from './lessons';
 export * from './finance';
 export * from './dashboard';
+export * from './reports';

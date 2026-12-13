@@ -13,7 +13,9 @@
     "settings": "Ustawienia",
     "calendar": "Kalendarz",
     "finance": "Finanse",
-    "dashboard": "Pulpit"
+    "dashboard": "Pulpit",
+    "reports": "Raporty",
+    "more": "Więcej"
   },
   "login": {
     "title": "Zaloguj się",
@@ -483,9 +485,6 @@
     "activeStudents": "Aktywni uczniowie",
     "chartTitle": "Naliczone i wpływy w {{year}}",
     "chartLabel": "Wykres słupkowy: naliczone i wpływy w kolejnych miesiącach",
-    "showTable": "Pokaż tabelę",
-    "showChart": "Pokaż wykres",
-    "month": "Miesiąc",
     "upcoming": "Najbliższe zajęcia",
     "noUpcoming": "Brak zaplanowanych zajęć w najbliższych 4 tygodniach.",
     "debtors": "Kto zalega",
@@ -500,5 +499,56 @@
     "unmarkedMore": "I {{count}} starszych. Oznacz najpierw te powyżej.",
     "otherStatus": "Inny status",
     "markedDone": "Oznaczono zajęcia: {{name}}."
+  },
+  "charts": {
+    "showTable": "Pokaż tabelę",
+    "showChart": "Pokaż wykres",
+    "month": "Miesiąc"
+  },
+  "reports": {
+    "title": "Raporty",
+    "exportCsv": "Eksport CSV",
+    "prevYear": "Poprzedni rok",
+    "nextYear": "Następny rok",
+    "measure": "Miara",
+    "measures": {
+      "accrued": "Naliczone",
+      "received": "Wpływy"
+    },
+    "onlyMonth": "Tylko {{month}}",
+    "clearMonth": "Pokaż cały rok",
+    "prevYearPct": "{{pct}}% wobec roku wcześniej ({{amount}})",
+    "prevYearValue": "Rok wcześniej: {{amount}}",
+    "hours": "Godziny",
+    "lessonsCount_one": "{{count}} przeprowadzone zajęcia",
+    "lessonsCount_few": "{{count}} przeprowadzone zajęcia",
+    "lessonsCount_many": "{{count}} przeprowadzonych zajęć",
+    "lessonsCount_other": "{{count}} przeprowadzonych zajęć",
+    "avgHourly": "Średnio za godzinę",
+    "avgHourlyHint": "Naliczone za przeprowadzone zajęcia ÷ godziny",
+    "cancelled": "Odwołane i niezrealizowane",
+    "cancelledBillable_one": "w tym {{count}} płatne",
+    "cancelledBillable_few": "w tym {{count}} płatne",
+    "cancelledBillable_many": "w tym {{count}} płatnych",
+    "cancelledBillable_other": "w tym {{count}} płatnych",
+    "byMonth": "{{measure}} miesiąc po miesiącu, rok do roku",
+    "byMonthLabel": "Wykres słupkowy: {{measure}} w kolejnych miesiącach {{year}} i roku wcześniej",
+    "clickMonth": "Kliknij miesiąc, żeby zawęzić karty i zestawienia poniżej.",
+    "bySubject": "Według przedmiotów · {{period}}",
+    "bySubjectInfo": "Zawsze przychód naliczony: wpłaty nie są przypisane do przedmiotów.",
+    "byStudent": "{{measure}} według uczniów · {{period}}",
+    "byStudentInfo": "Kliknij ucznia, żeby otworzyć profil.",
+    "otherCharges": "Inne należności",
+    "empty": "Brak danych w tym okresie.",
+    "hoursByMonth": "Godziny przeprowadzonych zajęć w {{year}}",
+    "debtTitle": "Zaległości",
+    "debtLink": "Zobacz salda uczniów",
+    "subject": "Przedmiot",
+    "student": "Uczeń",
+    "share": "Udział (%)",
+    "csv": {
+      "title": "Raport {{year}}: {{measure}}",
+      "month": "Zestawienia dla miesiąca: {{month}}"
+    }
   }
 }

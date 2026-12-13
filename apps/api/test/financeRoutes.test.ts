@@ -205,4 +205,13 @@ describe('trasy finansów', () => {
     const bad = await call('dashboard', { cookie: marek, query: { ...q, to: '2026-11-01' } });
     expect(bad.status).toBe(400);
   });
+
+  it('raporty: rok z zakresu, tylko dla korepetytora', async () => {
+    const ok = await call('reports', { cookie: marek, query: { year: '2026' } });
+    expect(ok.status).toBe(200);
+    expect(body(ok)).toEqual({ year: 2026, accrued: [], cash: [], lessons: [] });
+    expect((await call('reports', { cookie: marek, query: { year: 'abc' } })).status).toBe(400);
+    expect((await call('reports', { cookie: marek })).status).toBe(400);
+    expect((await call('reports', { cookie: kuba, query: { year: '2026' } })).status).toBe(403);
+  });
 });

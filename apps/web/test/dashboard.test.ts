@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { changePct } from '@/features/dashboard/DashboardPage';
-import { niceMax } from '@/features/dashboard/MonthlyChart';
+import { niceMax } from '@/components/charts/ColumnChart';
 import { periodRange } from '@/features/dashboard/period';
 
 describe('okresy pulpitu', () => {
