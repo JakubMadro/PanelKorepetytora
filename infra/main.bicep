@@ -10,12 +10,12 @@
 // - budżet 1 USD/mies. z alertami e-mail (tylko powiadamia),
 // - zasada Azure Policy: w tej grupie można tworzyć tylko powyższe typy zasobów.
 
-@description('Region bazy Cosmos DB (tu leżą dane).')
-param location string = 'westeurope'
+@description('Region bazy Cosmos DB (tu leżą dane). Decyzja 13.12: UE.')
+param location string = 'northeurope'
 
-@description('Region Static Web Apps (strona jest globalna, tu działa API). SWA ma tylko te regiony.')
+@description('Region Static Web Apps (strona jest globalna, tu działa API). SWA ma tylko te regiony; westeurope wstrzymany dla nowych klientów (12.2026).')
 @allowed(['westeurope', 'eastus2', 'centralus', 'westus2', 'eastasia'])
-param swaLocation string = 'westeurope'
+param swaLocation string = 'eastus2'
 
 @description('Prefiks nazw (małe litery i cyfry). Nazwa konta Cosmos musi być unikalna w całym Azure.')
 @minLength(3)
